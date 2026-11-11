@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import images, projects
+from app.routers import annotations, images, projects
 
 app = FastAPI(
     title="AnnoPilot API",
@@ -11,6 +11,9 @@ app = FastAPI(
 app.include_router(projects.router)
 app.include_router(images.project_images)
 app.include_router(images.images)
+app.include_router(annotations.image_annotations)
+app.include_router(annotations.annotations)
+app.include_router(annotations.events)
 
 
 @app.get("/api/healthz", tags=["system"])

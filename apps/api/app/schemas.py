@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
@@ -80,3 +80,68 @@ class SkippedFile(BaseModel):
 class UploadResult(BaseModel):
     uploaded: list[ImageOut]
     skipped: list[SkippedFile]
+
+
+Status = Literal["proposed", "accepted", "auto_accepted", "rejected"]
+Source = Literal["manual", "model"]
+Polygon = list[list[tuple[float, float]]]
+
+
+class Box(BaseModel):
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class AnnotationCreate(BaseModel):
+    class_id: int
+    bbox: Box | None = None
+    polygon: Polygon | None = None
+    source: Source = "manual"
+    status: Status = "accepted"
+    score: float | None = Field(default=None, ge=0, le=1)
+    model_name: str | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def needs_geometry(self):
+        if self.bbox is None and self.polygon is None:
+            raise ValueError("Provide a bbox or a polygon")
+        return self
+
+
+class AnnotationUpdate(BaseModel):
+    class_id: int | None = None
+    bbox: Box | None = None
+    polygon: Polygon | None = None
+    status: Status | None = None
+
+
+class AnnotationOut(BaseModel):
+    id: int
+    image_id: int
+    class_id: int
+    bbox: Box
+    polygon: Polygon | None
+    source: str
+    status: str
+    score: float | None
+    model_name: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class BulkAnnotations(BaseModel):
+    annotations: list[AnnotationCreate] = Field(min_length=1, max_length=2000)
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    image_id: int
+    annotation_id: int | None
+    action: str
+    data: dict | None
+    created_at: datetime

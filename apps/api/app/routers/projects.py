@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import LabelClass, Project
+from app.models import Annotation, LabelClass, Project
 from app.schemas import (
     ClassCreate,
     ClassOut,
@@ -108,6 +108,11 @@ def update_class(project_id: int, class_id: int, body: ClassUpdate, db: DbSessio
 
 @router.delete("/{project_id}/classes/{class_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_class(project_id: int, class_id: int, db: DbSession) -> Response:
-    db.delete(_class_or_404(db, project_id, class_id))
+    cls = _class_or_404(db, project_id, class_id)
+    if db.scalar(select(Annotation.id).where(Annotation.class_id == cls.id).limit(1)):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Class is used by annotations; reassign or delete them first"
+        )
+    db.delete(cls)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
