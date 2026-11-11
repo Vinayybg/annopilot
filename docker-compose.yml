@@ -21,6 +21,21 @@ services:
       timeout: 3s
       retries: 10
 
+  model:
+    build:
+      context: .
+      dockerfile: docker/model.Dockerfile
+    environment:
+      MODEL_CHECKPOINT: /models/checkpoint_best_total.pth
+    volumes:
+      - ./data/spike:/models:ro
+      - modelcache:/cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
   api:
     build:
       context: .
@@ -29,6 +44,7 @@ services:
       DATABASE_URL: postgresql+psycopg://annopilot:annopilot@db:5432/annopilot
       REDIS_URL: redis://redis:6379/0
       STORAGE_DIR: /data/storage
+      MODEL_URL: http://model:8001
     volumes:
       - storage:/data/storage
     depends_on:
@@ -53,5 +69,6 @@ services:
         condition: service_healthy
 
 volumes:
+  modelcache:
   dbdata:
   storage:

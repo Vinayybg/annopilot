@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Image as KImage, Layer, Rect, Stage, Transformer } from "react-konva";
+import { Image as KImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
 import { api } from "../api/client";
 import type { Annotation, Box, ImageItem, Project } from "../api/types";
@@ -22,6 +22,8 @@ export default function EditorPage() {
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [error, setError] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const wrap = useRef<HTMLDivElement>(null);
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
@@ -29,6 +31,8 @@ export default function EditorPage() {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const panning = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
+  const visible = useMemo(() => annotations.filter((a) => a.status !== "rejected"), [annotations]);
+  const proposedCount = visible.filter((a) => a.status === "proposed").length;
   const image = images.find((i) => i.id === imageId) ?? null;
   const index = images.findIndex((i) => i.id === imageId);
   const colorOf = useMemo(() => {
@@ -49,6 +53,7 @@ export default function EditorPage() {
 
   useEffect(() => {
     setSelected(null);
+    setNotice(null);
     setAnnotations([]);
     setBitmap(null);
     void api.listAnnotations(imageId).then(setAnnotations).catch((e: Error) => setError(e.message));
@@ -84,21 +89,72 @@ export default function EditorPage() {
     [images, index, navigate, projectId],
   );
 
-  const remove = useCallback(async (id: number) => {
-    await api.deleteAnnotation(id);
-    setAnnotations((a) => a.filter((x) => x.id !== id));
-    setSelected(null);
+  const replace = useCallback((updated: Annotation) => {
+    setAnnotations((a) => a.map((x) => (x.id === updated.id ? updated : x)));
   }, []);
+
+  // Deleting a model proposal rejects it (kept for quality statistics); anything else is deleted.
+  const remove = useCallback(
+    async (id: number) => {
+      const target = annotations.find((x) => x.id === id);
+      if (target?.status === "proposed") {
+        replace(await api.updateAnnotation(id, { status: "rejected" }));
+      } else {
+        await api.deleteAnnotation(id);
+        setAnnotations((a) => a.filter((x) => x.id !== id));
+      }
+      setSelected(null);
+    },
+    [annotations, replace],
+  );
+
+  const accept = useCallback(
+    async (id: number) => {
+      replace(await api.updateAnnotation(id, { status: "accepted" }));
+    },
+    [replace],
+  );
+
+  const acceptAll = async () => {
+    const todo = annotations.filter((a) => a.status === "proposed");
+    for (const a of todo) replace(await api.updateAnnotation(a.id, { status: "accepted" }));
+  };
+
+  const suggest = async () => {
+    setSuggesting(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await api.suggest(imageId);
+      setAnnotations(await api.listAnnotations(imageId));
+      const ignored = Object.entries(res.unmapped)
+        .map(([name, n]) => `${name} ×${n}`)
+        .join(", ");
+      setNotice(
+        `${res.created.length} suggestion(s)` +
+          (ignored ? `. Ignored (no matching class in this project): ${ignored}` : ""),
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const changeClass = useCallback(
     async (classId: number) => {
       setActiveClass(classId);
       if (selected !== null) {
-        const updated = await api.updateAnnotation(selected, { class_id: classId });
-        setAnnotations((a) => a.map((x) => (x.id === updated.id ? updated : x)));
+        const wasProposed = annotations.find((x) => x.id === selected)?.status === "proposed";
+        replace(
+          await api.updateAnnotation(selected, {
+            class_id: classId,
+            ...(wasProposed ? { status: "accepted" as const } : {}),
+          }),
+        );
       }
     },
-    [selected],
+    [selected, annotations, replace],
   );
 
   useEffect(() => {
@@ -106,6 +162,8 @@ export default function EditorPage() {
       if ((e.target as HTMLElement).tagName === "INPUT") return;
       if (e.key === "Delete" || e.key === "Backspace") {
         if (selected !== null) void remove(selected);
+      } else if (e.key === "Enter") {
+        if (selected !== null) void accept(selected);
       } else if (e.key === "Escape") {
         setSelected(null);
         setDraft(null);
@@ -119,7 +177,7 @@ export default function EditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, project, go, remove, changeClass]);
+  }, [selected, project, go, remove, changeClass, accept]);
 
   const imagePoint = (stage: Konva.Stage) => {
     const p = stage.getPointerPosition();
@@ -195,8 +253,12 @@ export default function EditorPage() {
       return;
     }
     try {
-      const updated = await api.updateAnnotation(a.id, { bbox: box });
-      setAnnotations((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      replace(
+        await api.updateAnnotation(a.id, {
+          bbox: box,
+          ...(a.status === "proposed" ? { status: "accepted" as const } : {}),
+        }),
+      );
     } catch (err) {
       setError((err as Error).message);
     }
@@ -212,6 +274,10 @@ export default function EditorPage() {
           {index + 1} / {images.length} · {image.filename}
         </span>
         <span className="spacer" />
+        <button className="primary" onClick={() => void suggest()} disabled={suggesting}>
+          {suggesting ? "Detecting…" : "Suggest boxes"}
+        </button>
+        {proposedCount > 0 && <button onClick={() => void acceptAll()}>Accept all ({proposedCount})</button>}
         <button onClick={() => go(-1)} disabled={index <= 0}>
           ← Prev
         </button>
@@ -237,14 +303,22 @@ export default function EditorPage() {
               </li>
             ))}
           </ul>
-          <h4>Boxes ({annotations.length})</h4>
+          <h4>Boxes ({visible.length})</h4>
           <ul className="box-list">
-            {annotations.map((a) => (
+            {visible.map((a) => (
               <li key={a.id}>
                 <button className={a.id === selected ? "box-btn active" : "box-btn"} onClick={() => setSelected(a.id)}>
                   <span className="swatch" style={{ background: colorOf(a.class_id) }} />
                   {nameOf(a.class_id)}
+                  {a.status === "proposed" && a.score !== null && (
+                    <span className="muted"> · {Math.round(a.score * 100)}%</span>
+                  )}
                 </button>
+                {a.status === "proposed" && (
+                  <button className="chip-x" aria-label="Accept box" onClick={() => void accept(a.id)}>
+                    ✓
+                  </button>
+                )}
                 <button className="chip-x" aria-label="Delete box" onClick={() => void remove(a.id)}>
                   ×
                 </button>
@@ -252,8 +326,9 @@ export default function EditorPage() {
             ))}
           </ul>
           <p className="hint">
-            Drag to draw · click a box to select · <kbd>Del</kbd> removes · <kbd>1</kbd>–<kbd>9</kbd> class · <kbd>A</kbd>/<kbd>D</kbd> prev/next · wheel zoom · shift-drag pan
+            Drag to draw · click a box to select · <kbd>Enter</kbd> accepts a suggestion · <kbd>Del</kbd> removes/rejects · <kbd>1</kbd>–<kbd>9</kbd> class · <kbd>A</kbd>/<kbd>D</kbd> prev/next · wheel zoom · shift-drag pan
           </p>
+          {notice && <p className="muted">{notice}</p>}
           {error && <p className="error">{error}</p>}
         </aside>
         <div className="stage-wrap" ref={wrap} onContextMenu={(e) => e.preventDefault()}>
@@ -272,7 +347,7 @@ export default function EditorPage() {
           >
             <Layer>
               {bitmap && <KImage image={bitmap} width={image.width} height={image.height} />}
-              {annotations.map((a) => (
+              {visible.map((a) => (
                 <Rect
                   key={a.id}
                   ref={(n) => {
@@ -295,6 +370,19 @@ export default function EditorPage() {
                   onTransformEnd={(e) => void commit(a, e.target as Konva.Rect)}
                 />
               ))}
+              {visible
+                .filter((a) => a.status === "proposed" && a.score !== null)
+                .map((a) => (
+                  <Text
+                    key={`score-${a.id}`}
+                    x={a.bbox.x}
+                    y={a.bbox.y - 16 / view.scale}
+                    text={`${nameOf(a.class_id)} ${Math.round((a.score ?? 0) * 100)}%`}
+                    fontSize={13 / view.scale}
+                    fill={colorOf(a.class_id)}
+                    listening={false}
+                  />
+                ))}
               {draft && (
                 <Rect
                   {...draft}

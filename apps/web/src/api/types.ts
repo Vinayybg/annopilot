@@ -60,3 +60,15 @@ export interface UploadResult {
   uploaded: ImageItem[];
   skipped: { filename: string; reason: string }[];
 }
+
+export interface SuggestResult {
+  model_name: string;
+  created: Annotation[];
+  unmapped: Record<string, number>;
+}
+
+export interface ModelInfo {
+  loaded: boolean;
+  model_name: string | null;
+  class_names: string[];
+}

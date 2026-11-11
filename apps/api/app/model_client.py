@@ -1,0 +1,75 @@
+"""Thin HTTP client for the model service (apps/model)."""
+
+from dataclasses import dataclass
+
+import httpx
+
+from app.config import get_settings
+
+
+class ModelUnavailable(Exception):
+    """The model service is down or has no model loaded."""
+
+
+@dataclass(frozen=True)
+class Prediction:
+    class_name: str
+    score: float
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    loaded: bool
+    model_name: str | None
+    class_names: list[str]
+
+
+class ModelClient:
+    def __init__(self, base_url: str, timeout: float = 120.0):
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+
+    def info(self) -> ModelInfo:
+        try:
+            r = httpx.get(f"{self.base_url}/info", timeout=5.0)
+            r.raise_for_status()
+        except httpx.HTTPError:
+            return ModelInfo(False, None, [])
+        body = r.json()
+        return ModelInfo(body["loaded"], body["model_name"], body["class_names"])
+
+    def predict(self, filename: str, data: bytes, threshold: float) -> tuple[str, list[Prediction]]:
+        try:
+            r = httpx.post(
+                f"{self.base_url}/predict",
+                params={"threshold": threshold},
+                files={"file": (filename, data)},
+                timeout=self.timeout,
+            )
+        except httpx.HTTPError as exc:
+            raise ModelUnavailable("The model service is not reachable") from exc
+        if r.status_code == 503:
+            raise ModelUnavailable(r.json().get("detail", "No model loaded"))
+        if r.status_code != 200:
+            raise ModelUnavailable(f"The model service failed ({r.status_code})")
+        body = r.json()
+        preds = [
+            Prediction(
+                d["class_name"],
+                d["score"],
+                d["bbox"]["x"],
+                d["bbox"]["y"],
+                d["bbox"]["w"],
+                d["bbox"]["h"],
+            )
+            for d in body["detections"]
+        ]
+        return body["model_name"], preds
+
+
+def get_model_client() -> ModelClient:
+    return ModelClient(get_settings().model_url)

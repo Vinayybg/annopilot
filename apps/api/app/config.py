@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./annopilot.db"
     redis_url: str = "redis://localhost:6379/0"
     storage_dir: str = "./storage"
+    model_url: str = "http://localhost:8001"
 
 
 @lru_cache

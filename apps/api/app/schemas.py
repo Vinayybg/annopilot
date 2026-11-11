@@ -145,3 +145,15 @@ class EventOut(BaseModel):
     action: str
     data: dict | None
     created_at: datetime
+
+
+class ModelInfoOut(BaseModel):
+    loaded: bool
+    model_name: str | None
+    class_names: list[str]
+
+
+class SuggestResult(BaseModel):
+    model_name: str
+    created: list[AnnotationOut]
+    unmapped: dict[str, int]

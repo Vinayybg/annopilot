@@ -4,7 +4,9 @@ import type {
   Box,
   ImagePage,
   LabelClass,
+  ModelInfo,
   Project,
+  SuggestResult,
   UploadResult,
 } from "./types";
 
@@ -59,6 +61,11 @@ export const api = {
 
   createClass: (projectId: number, name: string, color: string) =>
     request<LabelClass>(`/projects/${projectId}/classes`, json("POST", { name, color })),
+  importModelClasses: (projectId: number) =>
+    request<LabelClass[]>(`/projects/${projectId}/classes/from-model`, { method: "POST" }),
+  modelInfo: () => request<ModelInfo>("/model/info"),
+  suggest: (imageId: number, threshold = 0.1) =>
+    request<SuggestResult>(`/images/${imageId}/suggest?threshold=${threshold}`, { method: "POST" }),
   deleteClass: (projectId: number, classId: number) =>
     request<void>(`/projects/${projectId}/classes/${classId}`, { method: "DELETE" }),
 

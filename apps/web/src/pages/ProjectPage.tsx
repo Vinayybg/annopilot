@@ -66,6 +66,16 @@ export default function ProjectPage() {
     }
   };
 
+  const importClasses = async () => {
+    try {
+      await api.importModelClasses(projectId);
+      setError(null);
+      await reload();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const removeClass = async (id: number) => {
     try {
       await api.deleteClass(projectId, id);
@@ -102,6 +112,9 @@ export default function ProjectPage() {
         <form className="row" onSubmit={addClass}>
           <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="New class, e.g. bottle" />
           <button type="submit">Add class</button>
+          <button type="button" onClick={() => void importClasses()} title="Add the classes the detector was trained on">
+            Add the model's classes
+          </button>
         </form>
       </section>
 
