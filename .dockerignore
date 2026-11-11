@@ -1,0 +1,10 @@
+.git
+data/
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+apps/web/dist
+*.pth
+*.onnx
+Claude outputs/
