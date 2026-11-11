@@ -49,3 +49,34 @@ class ProjectOut(BaseModel):
     description: str
     created_at: datetime
     classes: list[ClassOut] = []
+
+
+class ImageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    filename: str
+    sha256: str
+    width: int
+    height: int
+    size_bytes: int
+    split: str | None
+    created_at: datetime
+
+
+class ImagePage(BaseModel):
+    items: list[ImageOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class SkippedFile(BaseModel):
+    filename: str
+    reason: str
+
+
+class UploadResult(BaseModel):
+    uploaded: list[ImageOut]
+    skipped: list[SkippedFile]

@@ -15,9 +15,11 @@ from app.schemas import (
     ProjectOut,
     ProjectUpdate,
 )
+from app.storage import Storage, get_storage
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 DbSession = Annotated[Session, Depends(get_db)]
+StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 def _project_or_404(db: Session, project_id: int) -> Project:
@@ -71,9 +73,10 @@ def update_project(project_id: int, body: ProjectUpdate, db: DbSession) -> Proje
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_project(project_id: int, db: DbSession) -> Response:
+def delete_project(project_id: int, db: DbSession, storage: StorageDep) -> Response:
     db.delete(_project_or_404(db, project_id))
     db.commit()
+    storage.remove_project(project_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

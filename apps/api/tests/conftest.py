@@ -7,10 +7,11 @@ from sqlalchemy.pool import StaticPool
 from app import models  # noqa: F401
 from app.db import Base, get_db
 from app.main import app
+from app.storage import Storage, get_storage
 
 
 @pytest.fixture
-def client():
+def client(tmp_path):
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -25,6 +26,7 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_storage] = lambda: Storage(tmp_path / "storage")
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
