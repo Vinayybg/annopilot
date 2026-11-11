@@ -619,3 +619,31 @@ The ladder from section 12 extends to these: nothing here starts before the P0 g
 ### 21.4 Report and demo impact
 - Report: a new chapter "Distinctive features" with one paragraph per shipped feature (problem, method, measured result), placed after the core evaluation.
 - Demo video: add a 60-90 s segment showing label-by-example, the query language and the effort meter; they demo well and are quick to show.
+
+## 22. Decisions log, 11 Nov 2026 (supersedes sections 6.4 and 20 where they conflict)
+
+### 22.1 Dataset: TACO (litter in the wild) is the main dataset
+- Source: official TACO annotations (1,500 images, 4,784 polygon annotations, 60 classes; mirrors state CC BY 4.0, per-image attribution kept in `attribution.csv`). Verify the license wording before redistributing the exported dataset.
+- The 60 classes are merged into 9 groups (bottle, cap_lid, can_metal, cup_container, carton_paper, bag_wrapper, cigarette, plastic_misc, other) by `scripts/prepare_taco.py`.
+- Seeded image-level split: train 825, val 150, calib 225, test 300 images. The calibration split is never used for training.
+- MicroVision was rejected: boxes only (no masks for SAM evaluation), only 5 classes, and no license stated in the paper.
+- The Open Images six-class subset (`scripts/select_oi_classes.py`) stays as an optional second domain for a stress test, only if time allows.
+- Known quirk: 60 TACO images carry EXIF rotation; images must be EXIF-transposed before use or boxes are misplaced.
+
+### 22.2 Headline contribution: controlled labeling quality plus effort routing
+- The user sets a target error rate. Conformal labeling (Benjamini-Hochberg over conformal p-values, calibrated on a small human-labeled set) decides which model labels may be auto-accepted. A random audit of accepted labels checks target versus achieved error. Exports carry a quality certificate.
+- Published method (conformal labeling); our contribution is adapting it to detection boxes and masks inside a working annotation tool and measuring it. State this openly in the report.
+- Three-tier routing: certified auto-accept, fast confirm-or-correct for medium confidence, draw (with SAM clicks) for the rest. Most saved time is expected from tier 2; measure it in the user study.
+- Limits to state in the report: guarantee holds on average, not per run (see spike); needs exchangeable calibration data; objects the detector never finds are not covered (about 30% of objects at IoU 0.5); correctness rule (class match and IoU >= 0.5) is a design choice.
+
+### 22.3 Spike results (RF-DETR Small, 10 epochs, one T4; notebook `annopilot-spike`)
+- Training: validation mAP@[.5:.95] about 0.34, mAP@0.5 about 0.41; best epoch 6 to 7, no gain from more epochs (reproduced twice: 0.3396, 0.3403).
+- Predictions at confidence >= 0.1 on calib+test: about 9.5% correct; the detector finds 66% (calib) and 70% (test) of objects with the right class at IoU >= 0.5.
+- Conformal control over 300 random re-splits of calib+test images (mean achieved error versus target): 3.5% vs 5%, 9.2% vs 10%, 14.5% vs 15%, 19.7% vs 20%, 30.1% vs 30%. The 90th percentile of error is above the target (for example 15.7% at a 10% target), and the single fixed calib-to-test split exceeded the target at 10% (20.1%). Report mean and spread, not one split.
+- Share of objects auto-labeled (mean): 2.5% at a 5% target, 8.1% at 10%, 12.8% at 15%, 17.1% at 20%, 24.2% at 30%. A hand-picked fixed threshold of 0.7 gave a similar yield (14%) at about 20% error; conformal control adds predictability, not extra yield.
+- Fixed-threshold baseline error among accepted labels on test: 59% at 0.3, 33% at 0.5, 20% at 0.7, 4% at 0.9.
+- Consequences: (1) the detector must improve (RF-DETR Medium, higher resolution or the segmentation variant; run on Kaggle in the background while the app is built); (2) effort savings are demonstrated through three-tier routing, not auto-accept alone; (3) keep `data/spike/checkpoint_best_total.pth` as the first integration model for the app.
+
+### 22.4 Compute notes
+- No local NVIDIA GPU; training runs on Kaggle (2x T4, 30 GPU hours per week). Set Persistence to "Files only"; sessions otherwise wipe files. Stop the session when idle to save quota.
+- Use `rfdetr[train,loggers]` (plain `rfdetr` lacks training dependencies).
