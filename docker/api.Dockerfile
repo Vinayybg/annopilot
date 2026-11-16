@@ -11,7 +11,7 @@ COPY apps/api/alembic.ini ./alembic.ini
 COPY apps/api/migrations ./migrations
 RUN pip install --no-cache-dir .
 
-RUN useradd --create-home appuser && mkdir -p /data/storage && chown -R appuser /data
+RUN useradd --create-home appuser && mkdir -p /data/storage /reports && chown -R appuser /data /reports
 USER appuser
 
 EXPOSE 8000

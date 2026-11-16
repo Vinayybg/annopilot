@@ -113,3 +113,27 @@ def test_truncated_image_is_skipped(client):
     pid = new_project(client)
     r = upload(client, pid, ("cut.png", png_bytes(200, 200)[:60])).json()
     assert r["uploaded"] == [] and "not a valid image" in r["skipped"][0]["reason"]
+
+
+def test_upload_can_assign_a_split(client):
+    import io
+
+    from PIL import Image as PILImage
+
+    pid = client.post("/api/projects", json={"name": "s"}).json()["id"]
+    buf = io.BytesIO()
+    PILImage.new("RGB", (20, 20), (1, 2, 3)).save(buf, "PNG")
+    r = client.post(
+        f"/api/projects/{pid}/images",
+        files=[("files", ("a.png", buf.getvalue(), "image/png"))],
+        data={"split": "calib"},
+    )
+    assert r.json()["uploaded"][0]["split"] == "calib"
+    listed = client.get(f"/api/projects/{pid}/images?split=calib").json()
+    assert listed["total"] == 1
+    bad = client.post(
+        f"/api/projects/{pid}/images",
+        files=[("files", ("b.png", b"x", "image/png"))],
+        data={"split": "nonsense"},
+    )
+    assert bad.status_code == 422

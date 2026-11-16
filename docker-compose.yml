@@ -47,6 +47,7 @@ services:
       MODEL_URL: http://model:8001
     volumes:
       - storage:/data/storage
+      - ./reports:/reports
     depends_on:
       db:
         condition: service_healthy

@@ -33,3 +33,6 @@ models/
 .idea/
 .vscode/
 *.tsbuildinfo
+
+# Cached model predictions for evaluation runs
+reports/pred_cache_*.json

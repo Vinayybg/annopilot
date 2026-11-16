@@ -2,7 +2,17 @@ import hashlib
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,6 +24,7 @@ from app.schemas import ImageOut, ImagePage, SkippedFile, UploadResult
 from app.storage import Storage, get_storage
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+SPLITS = {"train", "val", "calib", "test"}
 CACHE = {"Cache-Control": "public, max-age=31536000, immutable"}
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -43,8 +54,11 @@ def upload_images(
     db: DbSession,
     storage: StorageDep,
     files: Annotated[list[UploadFile], File()],
+    split: Annotated[str | None, Form()] = None,
 ) -> UploadResult:
     project = _project_or_404(db, project_id)
+    if split is not None and split not in SPLITS:
+        raise HTTPException(422, f"split must be one of {sorted(SPLITS)}")
     existing = set(db.scalars(select(Image.sha256).where(Image.project_id == project.id)))
     uploaded: list[Image] = []
     skipped: list[SkippedFile] = []
@@ -75,6 +89,7 @@ def upload_images(
             width=info.width,
             height=info.height,
             size_bytes=len(data),
+            split=split,
         )
         db.add(image)
         existing.add(digest)
