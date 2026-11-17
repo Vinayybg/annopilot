@@ -67,7 +67,7 @@ def test_export_contains_only_reviewed_annotations_and_valid_coco(client):
     }
     assert cert["human_verified_share"] == 0.75
     assert cert["per_class"] == {"bottle": 1, "can": 3}
-    assert cert["error_control"] is None
+    assert cert["error_control"]["audited"] == 0 and cert["error_control"]["target_error"] is None
 
 
 def test_export_can_be_limited_to_a_split(client):

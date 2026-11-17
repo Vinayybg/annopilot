@@ -83,3 +83,44 @@ export interface Certificate {
   };
   human_verified_share: number | null;
 }
+
+export interface AutoLabelResult {
+  method: string;
+  alpha: number;
+  review_threshold: number;
+  model_name: string;
+  calibration: { split: string; images: number; predictions: number; correct_share: number | null };
+  pool: { images: number; predictions: number };
+  auto_accepted: number;
+  proposed_for_review: number;
+  finished_at: string;
+}
+
+export interface Job {
+  id: number;
+  project_id: number;
+  kind: string;
+  status: "queued" | "running" | "done" | "failed";
+  progress: number;
+  total: number;
+  message: string;
+  params: { alpha: number; review_threshold: number; calib_split: string } | null;
+  result: AutoLabelResult | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewItem {
+  image_id: number;
+  filename: string;
+  proposed: number;
+}
+
+export interface AuditSummary {
+  target_error: number | null;
+  audited: number;
+  incorrect: number;
+  observed_error: number | null;
+  ci95: [number, number] | null;
+  auto_accepted_total: number;
+}

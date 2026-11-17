@@ -4,9 +4,12 @@ import type {
   Box,
   Certificate,
   ImagePage,
+  AuditSummary,
+  Job,
   LabelClass,
   ModelInfo,
   Project,
+  ReviewItem,
   SuggestResult,
   UploadResult,
 } from "./types";
@@ -61,6 +64,19 @@ export const api = {
   exportPreview: (projectId: number) => request<Certificate>(`/projects/${projectId}/export/preview`),
   exportUrl: (projectId: number, query = "") =>
     `/api/projects/${projectId}/export/coco${query}`,
+  startAutoLabel: (projectId: number, alpha: number, reviewThreshold: number) =>
+    request<Job>(
+      `/projects/${projectId}/auto-label`,
+      json("POST", { alpha, review_threshold: reviewThreshold }),
+    ),
+  latestAutoLabel: (projectId: number) => request<Job>(`/projects/${projectId}/auto-label/latest`),
+  getJob: (jobId: number) => request<Job>(`/jobs/${jobId}`),
+  reviewQueue: (projectId: number) => request<ReviewItem[]>(`/projects/${projectId}/review-queue`),
+  auditSummary: (projectId: number) => request<AuditSummary>(`/projects/${projectId}/audit`),
+  auditSample: (projectId: number, k = 30) =>
+    request<Annotation[]>(`/projects/${projectId}/audit/sample?k=${k}`, { method: "POST" }),
+  auditVerdict: (annotationId: number, verdict: "correct" | "incorrect") =>
+    request<Annotation>(`/annotations/${annotationId}/audit`, json("POST", { verdict })),
   deleteProject: (id: number) => request<void>(`/projects/${id}`, { method: "DELETE" }),
 
   createClass: (projectId: number, name: string, color: string) =>

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import geometry
+from app import audit, geometry
 from app.models import Annotation, Image, LabelClass, Project
 
 EXPORT_STATUSES = ("accepted", "auto_accepted")
@@ -110,6 +110,7 @@ def build_coco(
     }
     human = by_source[("manual", "accepted")] + by_source[("model", "accepted")]
     auto = by_source[("model", "auto_accepted")]
+    error_control = audit.summary(db, project.id) if auto else None
     certificate = {
         "project": project.name,
         "exported_at": created,
@@ -123,8 +124,7 @@ def build_coco(
         "human_verified_share": (human / n_ann) if n_ann else None,
         "per_class": dict(sorted(per_class.items())),
         "models": dict(models),
-        # Filled in once an error-controlled auto-accept run has been performed (see PLAN.md).
-        "error_control": None,
+        "error_control": error_control,
         "images_resized_to_max_side": max_side,
         "note": (
             "Only annotations with status accepted or auto_accepted are exported. "

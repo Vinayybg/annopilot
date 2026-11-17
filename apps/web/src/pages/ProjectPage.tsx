@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, CLASS_COLORS } from "../api/client";
+import AutoLabelPanel from "../components/AutoLabelPanel";
+import ReviewAuditPanel from "../components/ReviewAuditPanel";
 import type { Certificate, ImageItem, Project } from "../api/types";
 
 export default function ProjectPage() {
@@ -123,6 +125,10 @@ export default function ProjectPage() {
           </button>
         </form>
       </section>
+
+      <AutoLabelPanel projectId={projectId} onDone={() => void reload()} />
+
+      <ReviewAuditPanel key={cert?.annotations ?? 0} projectId={projectId} classes={project.classes} />
 
       <section>
         <h3>Export</h3>

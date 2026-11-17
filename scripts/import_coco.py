@@ -108,6 +108,18 @@ def main() -> None:
         help="only import this split (repeatable; uses the 'split' field of each image)",
     )
     ap.add_argument("--limit", type=int, help="import at most this many images")
+    ap.add_argument(
+        "--unlabeled-split",
+        action="append",
+        default=[],
+        help="import this split WITHOUT its annotations (repeatable); it becomes the "
+        "unlabeled pool for auto-labeling",
+    )
+    ap.add_argument(
+        "--unlabeled-limit",
+        type=int,
+        help="import at most this many images from the unlabeled splits",
+    )
     args = ap.parse_args()
 
     coco = json.loads(args.coco.read_text(encoding="utf-8"))
@@ -144,6 +156,11 @@ def main() -> None:
     ]
     if args.limit:
         images = images[: args.limit]
+    unlabeled = {i["id"] for i in images if i.get("split") in args.unlabeled_split}
+    if args.unlabeled_limit is not None:
+        keep = set(sorted(unlabeled)[: args.unlabeled_limit])
+        images = [i for i in images if i["id"] not in unlabeled or i["id"] in keep]
+        unlabeled = keep
 
     n_up = n_ann = n_skip = n_dim = n_bad = 0
     for k, im in enumerate(images, 1):
@@ -165,7 +182,7 @@ def main() -> None:
             n_up += 1
         if (row["width"], row["height"]) != (im["width"], im["height"]):
             n_dim += 1
-        anns = anns_by_image.get(im["id"], [])
+        anns = [] if im["id"] in unlabeled else anns_by_image.get(im["id"], [])
         have = call("GET", f"{args.api}/images/{row['id']}/annotations")
         if anns and not have:
             payload = []

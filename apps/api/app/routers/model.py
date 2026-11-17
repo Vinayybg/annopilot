@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app import geometry
+from app import geometry, prediction_cache
 from app.db import get_db
 from app.model_client import ModelClient, ModelInfo, ModelUnavailable, get_model_client
 from app.models import Annotation, Image, LabelClass, Project
@@ -78,9 +78,20 @@ def suggest(
     image = db.get(Image, image_id)
     if image is None:
         raise HTTPException(404, "Image not found")
-    path = storage.image_path(image.project_id, image.sha256, image.ext)
+    info = model.info()
+    if not info.loaded or not info.model_name:
+        raise HTTPException(503, "No model is available")
+    model_name = info.model_name
     try:
-        model_name, preds = model.predict(image.filename, path.read_bytes(), threshold)
+        if threshold < prediction_cache.CACHE_THRESHOLD:
+            path = storage.image_path(image.project_id, image.sha256, image.ext)
+            _, preds = model.predict(image.filename, path.read_bytes(), threshold)
+        else:
+            preds = [
+                p
+                for p in prediction_cache.get_predictions(db, model, storage, image, model_name)
+                if p.score >= threshold
+            ]
     except ModelUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
 

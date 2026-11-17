@@ -25,3 +25,8 @@ def get_db() -> Iterator[Session]:
         yield db
     finally:
         db.close()
+
+
+def get_session_factory() -> sessionmaker[Session]:
+    """Dependency for background tasks that need their own sessions (tests override it)."""
+    return SessionLocal

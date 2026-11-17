@@ -157,3 +157,25 @@ class SuggestResult(BaseModel):
     model_name: str
     created: list[AnnotationOut]
     unmapped: dict[str, int]
+
+
+class AutoLabelRequest(BaseModel):
+    alpha: float = Field(default=0.1, ge=0.01, le=0.5)
+    review_threshold: float = Field(default=0.3, ge=0.0, le=1.0)
+    calib_split: str = Field(default="calib", max_length=20)
+
+
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    kind: str
+    status: str
+    progress: int
+    total: int
+    message: str
+    params: dict | None
+    result: dict | None
+    created_at: datetime
+    updated_at: datetime

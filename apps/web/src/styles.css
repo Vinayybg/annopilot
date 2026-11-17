@@ -54,3 +54,4 @@ kbd { font: 0.72rem monospace; padding: 0 0.3rem; border: 1px solid var(--line);
 .hint { color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin-top: 1rem; }
 .btn { display: inline-block; padding: 0.45rem 0.9rem; background: var(--accent); color: #fff; border-radius: 6px; }
 .btn.secondary { background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.audit-crop { max-width: 100%; border: 1px solid #ccc; border-radius: 6px; display: block; }

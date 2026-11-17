@@ -19,9 +19,10 @@ def setup_image(client, name="p", w=200, h=100):
 
 
 class FakeModel:
-    def __init__(self, preds=None, info=None, error=None):
+    def __init__(self, preds=None, info=None, error=None, name="fake-model"):
         self.preds = preds or []
-        self._info = info or ModelInfo(True, "fake-model", ["bottle", "can_metal"])
+        self.name = name
+        self._info = info or ModelInfo(True, name, ["bottle", "can_metal"])
         self.error = error
         self.calls = []
 
@@ -32,7 +33,7 @@ class FakeModel:
         self.calls.append((filename, len(data), threshold))
         if self.error:
             raise ModelUnavailable(self.error)
-        return "fake-model", self.preds
+        return self.name, self.preds
 
 
 @pytest.fixture
@@ -55,7 +56,7 @@ def test_suggest_stores_proposed_boxes(client, use_model):
     r = client.post(f"/api/images/{iid}/suggest?threshold=0.2")
     assert r.status_code == 200
     body = r.json()
-    assert fake.calls[0][2] == 0.2
+    assert fake.calls[0][2] == 0.1  # the cache always asks for the low threshold
     assert body["unmapped"] == {"can_metal": 1}  # project has no can_metal class
     [a] = body["created"]
     assert (a["class_id"], a["source"], a["status"], a["score"]) == (cid, "model", "proposed", 0.91)
@@ -73,7 +74,7 @@ def test_suggest_replaces_old_proposals_but_keeps_reviewed(client, use_model):
     first = client.post(f"/api/images/{iid}/suggest").json()["created"][0]
     # accept the first proposal; it must survive the next run
     client.patch(f"/api/annotations/{first['id']}", json={"status": "accepted"})
-    use_model(FakeModel([Prediction("bottle", 0.8, 30, 30, 20, 20)]))
+    use_model(FakeModel([Prediction("bottle", 0.8, 30, 30, 20, 20)], name="fake-model-2"))
     client.post(f"/api/images/{iid}/suggest")
     client.post(f"/api/images/{iid}/suggest")  # a repeat must not pile up proposals
     rows = client.get(f"/api/images/{iid}/annotations").json()
@@ -143,3 +144,13 @@ def test_model_info_endpoint(client, use_model):
         "model_name": "fake-model",
         "class_names": ["bottle", "can_metal"],
     }
+
+
+def test_second_suggest_uses_the_cache_not_the_model(client, use_model):
+    _, _, iid = setup_image(client)
+    fake = use_model(FakeModel([Prediction("bottle", 0.9, 10, 10, 20, 20)]))
+    client.post(f"/api/images/{iid}/suggest")
+    client.post(f"/api/images/{iid}/suggest?threshold=0.5")
+    assert len(fake.calls) == 1
+    rows = client.get(f"/api/images/{iid}/annotations").json()
+    assert len(rows) == 1  # re-suggest replaced the proposal rather than adding another
