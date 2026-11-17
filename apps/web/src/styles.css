@@ -52,3 +52,5 @@ kbd { font: 0.72rem monospace; padding: 0 0.3rem; border: 1px solid var(--line);
 .class-btn.active, .box-btn.active { border-color: var(--accent); background: #1d2635; }
 .box-list li { display: flex; align-items: center; }
 .hint { color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin-top: 1rem; }
+.btn { display: inline-block; padding: 0.45rem 0.9rem; background: var(--accent); color: #fff; border-radius: 6px; }
+.btn.secondary { background: var(--panel); border: 1px solid var(--line); color: var(--text); }

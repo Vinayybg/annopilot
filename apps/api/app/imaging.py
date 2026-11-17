@@ -50,3 +50,20 @@ def make_thumbnail(data: bytes) -> bytes:
         out = io.BytesIO()
         im.save(out, "JPEG", quality=82)
         return out.getvalue()
+
+
+def make_export_copy(data: bytes, width: int, height: int, quality: int = 90) -> bytes:
+    """JPEG copy in the displayed (EXIF-rotated) frame at exactly width x height.
+
+    The target size is passed in so it matches what the COCO file says.
+    """
+    with Image.open(io.BytesIO(data)) as im:
+        if im.format == "JPEG":
+            # Let the decoder skip detail we are about to throw away (much faster).
+            im.draft("RGB", (width, height))
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        if im.size != (width, height):
+            im = im.resize((width, height), Image.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=quality)
+        return out.getvalue()

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, CLASS_COLORS } from "../api/client";
-import type { ImageItem, Project } from "../api/types";
+import type { Certificate, ImageItem, Project } from "../api/types";
 
 export default function ProjectPage() {
   const projectId = Number(useParams().projectId);
@@ -12,12 +12,18 @@ export default function ProjectPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cert, setCert] = useState<Certificate | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [p, page] = await Promise.all([api.getProject(projectId), api.listImages(projectId)]);
+      const [p, page, c] = await Promise.all([
+        api.getProject(projectId),
+        api.listImages(projectId),
+        api.exportPreview(projectId),
+      ]);
       setProject(p);
+      setCert(c);
       setImages(page.items);
       setTotal(page.total);
     } catch (e) {
@@ -119,6 +125,26 @@ export default function ProjectPage() {
       </section>
 
       <section>
+        <h3>Export</h3>
+        {cert && cert.annotations > 0 ? (
+          <p>
+            <a className="btn" href={api.exportUrl(projectId, "?max_side=1024")} download>
+              Download COCO zip (compact, 1024 px)
+            </a>{" "}
+            <a className="btn secondary" href={api.exportUrl(projectId)} download>
+              Full size
+            </a>{" "}
+            <a className="btn secondary" href={api.exportUrl(projectId, "?include_images=false")} download>
+              Annotations only
+            </a>{" "}
+            <span className="muted">
+              {cert.annotations} annotations on {cert.images} images ·{" "}
+              {Math.round((cert.human_verified_share ?? 0) * 100)}% human-verified
+            </span>
+          </p>
+        ) : (
+          <p className="muted">Nothing to export yet. Accepted annotations appear here.</p>
+        )}
         <h3>Images ({total})</h3>
         <div
           className="dropzone"

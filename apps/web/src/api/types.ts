@@ -72,3 +72,14 @@ export interface ModelInfo {
   model_name: string | null;
   class_names: string[];
 }
+
+export interface Certificate {
+  images: number;
+  annotations: number;
+  provenance: {
+    drawn_by_human: number;
+    model_suggestion_reviewed_by_human: number;
+    model_auto_accepted_without_review: number;
+  };
+  human_verified_share: number | null;
+}

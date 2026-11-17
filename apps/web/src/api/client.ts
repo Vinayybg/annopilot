@@ -2,6 +2,7 @@ import type {
   Annotation,
   AnnotationStatus,
   Box,
+  Certificate,
   ImagePage,
   LabelClass,
   ModelInfo,
@@ -57,6 +58,9 @@ export const api = {
   createProject: (name: string, description = "") =>
     request<Project>("/projects", json("POST", { name, description })),
   getProject: (id: number) => request<Project>(`/projects/${id}`),
+  exportPreview: (projectId: number) => request<Certificate>(`/projects/${projectId}/export/preview`),
+  exportUrl: (projectId: number, query = "") =>
+    `/api/projects/${projectId}/export/coco${query}`,
   deleteProject: (id: number) => request<void>(`/projects/${id}`, { method: "DELETE" }),
 
   createClass: (projectId: number, name: string, color: string) =>
