@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import audit, geometry
+from app import audit, effort, geometry
 from app.models import Annotation, Image, LabelClass, Project
 
 EXPORT_STATUSES = ("accepted", "auto_accepted")
@@ -125,6 +125,7 @@ def build_coco(
         "per_class": dict(sorted(per_class.items())),
         "models": dict(models),
         "error_control": error_control,
+        "effort": effort.summary(db, project.id),
         "images_resized_to_max_side": max_side,
         "note": (
             "Only annotations with status accepted or auto_accepted are exported. "

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import audit, effort
 from app.db import get_db
 from app.models import Annotation, AnnotationEvent, Image, Project
 from app.routers.annotations import serialize
@@ -102,3 +102,9 @@ def audit_verdict(annotation_id: int, body: Verdict, db: DbSession) -> Annotatio
 def _audited_ids(db: Session, a: Annotation) -> set[int]:
     image = db.get(Image, a.image_id)
     return set(audit.verdicts(db, image.project_id)) if image else set()
+
+
+@router.get("/api/projects/{project_id}/effort")
+def effort_summary(project_id: int, db: DbSession) -> dict:
+    _project(db, project_id)
+    return effort.summary(db, project_id)

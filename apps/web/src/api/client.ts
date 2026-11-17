@@ -3,6 +3,7 @@ import type {
   AnnotationStatus,
   Box,
   Certificate,
+  EffortSummary,
   ImagePage,
   AuditSummary,
   Job,
@@ -77,6 +78,7 @@ export const api = {
     request<Annotation[]>(`/projects/${projectId}/audit/sample?k=${k}`, { method: "POST" }),
   auditVerdict: (annotationId: number, verdict: "correct" | "incorrect") =>
     request<Annotation>(`/annotations/${annotationId}/audit`, json("POST", { verdict })),
+  effort: (projectId: number) => request<EffortSummary>(`/projects/${projectId}/effort`),
   deleteProject: (id: number) => request<void>(`/projects/${id}`, { method: "DELETE" }),
 
   createClass: (projectId: number, name: string, color: string) =>

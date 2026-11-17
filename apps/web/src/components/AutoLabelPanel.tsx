@@ -5,7 +5,7 @@ import type { Job } from "../api/types";
 const TARGETS = [0.05, 0.1, 0.2];
 
 export default function AutoLabelPanel({ projectId, onDone }: { projectId: number; onDone: () => void }) {
-  const [alpha, setAlpha] = useState(0.1);
+  const [alpha, setAlpha] = useState(0.05);
   const [review, setReview] = useState(0.3);
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -124,3 +124,12 @@ export interface AuditSummary {
   ci95: [number, number] | null;
   auto_accepted_total: number;
 }
+
+export interface EffortSummary {
+  boxes: number;
+  counts: { drawn: number; confirmed: number; corrected: number; auto: number };
+  seconds_per_box: Record<string, { value: number; basis: "measured" | "assumed"; n: number }>;
+  manual_seconds: number;
+  assisted_seconds: number;
+  saved_share: number | null;
+}
