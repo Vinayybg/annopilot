@@ -5,6 +5,8 @@ Each exported-quality box ends in one of four ways:
   confirmed  a model suggestion that a human accepted unchanged
   corrected  a model suggestion that a human accepted after moving it or changing its class
   auto       accepted without review (error-controlled)
+Only images that went through the assisted route (at least one model-made box) are counted, so
+imported or hand-labeled reference images do not dilute the result.
 The time per action is the median gap between consecutive logged actions of that kind
 (1-60 s gaps only, so bulk imports and breaks are ignored); with too few samples an assumed
 default is used and flagged as such.
@@ -33,12 +35,14 @@ def _changed(before: dict | None, after: dict | None) -> bool:
 
 
 def summary(db: Session, project_id: int) -> dict:
+    assisted_images = select(Annotation.image_id).where(Annotation.source == "model")
     anns = list(
         db.scalars(
             select(Annotation)
             .join(Image, Image.id == Annotation.image_id)
             .where(
                 Image.project_id == project_id,
+                Annotation.image_id.in_(assisted_images),
                 Annotation.status.in_(("accepted", "auto_accepted")),
             )
         )

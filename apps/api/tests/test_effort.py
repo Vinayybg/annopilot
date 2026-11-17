@@ -4,12 +4,11 @@ from conftest import make_project, start
 def test_effort_counts_and_saving(client, model):
     pid, cid, ids = make_project(client)  # 40 human-drawn boxes on the calibration images
     e = client.get(f"/api/projects/{pid}/effort").json()
-    assert e["counts"] == {"drawn": 40, "confirmed": 0, "corrected": 0, "auto": 0}
-    assert e["saved_share"] == 0.0
-    start(client, pid, alpha=0.1)  # 10 auto-accepted boxes
+    assert e["boxes"] == 0 and e["saved_share"] is None  # reference labels are not "assisted"
+    start(client, pid, alpha=0.1)  # 10 auto-accepted boxes on the pool images
     e = client.get(f"/api/projects/{pid}/effort").json()
-    assert e["counts"]["auto"] == 10 and e["boxes"] == 50
-    assert e["saved_share"] == round(1 - 40 / 50, 4)  # assumed times: drawn 8 s, auto 0 s
+    assert e["counts"] == {"drawn": 0, "confirmed": 0, "corrected": 0, "auto": 10}
+    assert e["saved_share"] == 1.0  # assumed times: drawn 8 s, auto 0 s
     assert e["seconds_per_box"]["drawn"]["basis"] == "assumed"
 
 
