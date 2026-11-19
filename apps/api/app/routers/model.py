@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import geometry, prediction_cache
+from app.conformal import suppress_overlaps
 from app.db import get_db
 from app.model_client import ModelClient, ModelInfo, ModelUnavailable, get_model_client
 from app.models import Annotation, Image, LabelClass, Project
@@ -94,6 +95,7 @@ def suggest(
             ]
     except ModelUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
+    preds = suppress_overlaps(preds)  # one box per object, not one per candidate class
 
     classes = {
         c.name.lower(): c.id

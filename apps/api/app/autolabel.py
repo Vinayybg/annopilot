@@ -18,7 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import geometry, prediction_cache
-from app.conformal import Item, match_predictions, select_confident
+from app.conformal import Item, match_predictions, select_confident, suppress_overlaps
 from app.model_client import ModelClient, ModelUnavailable, Prediction
 from app.models import Annotation, AnnotationEvent, Image, Job, LabelClass
 from app.storage import Storage
@@ -140,7 +140,7 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
             _touch(db, job, progress=k)
 
     def known(preds: list[Prediction]) -> list[Prediction]:
-        return [p for p in preds if p.class_name.lower() in class_id_by_name]
+        return suppress_overlaps([p for p in preds if p.class_name.lower() in class_id_by_name])
 
     # --- calibration -------------------------------------------------------------------
     scores_c: list[float] = []

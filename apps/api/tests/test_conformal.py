@@ -72,3 +72,15 @@ def test_error_rate_is_controlled_on_average():
     mean = sum(fdps) / len(fdps)
     assert mean <= alpha + 0.02
     assert mean > 0.02  # it is not trivially selecting nothing
+
+
+def test_suppress_overlaps_keeps_the_best_box_per_object():
+    from app.conformal import suppress_overlaps
+    from app.model_client import Prediction
+
+    wrapper = Prediction("bag_wrapper", 0.43, 100, 100, 50, 50)
+    carton = Prediction("carton_paper", 0.64, 102, 98, 52, 50)  # same object, other class
+    other = Prediction("bottle", 0.40, 300, 300, 40, 40)  # a different object
+    kept = suppress_overlaps([wrapper, carton, other])
+    assert kept == [carton, other]  # input order preserved, lower-scored duplicate dropped
+    assert suppress_overlaps([]) == []

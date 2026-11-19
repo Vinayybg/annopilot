@@ -40,6 +40,25 @@ def iou(a: Item, b: Item) -> float:
     return inter / union if union > 0 else 0.0
 
 
+def suppress_overlaps(preds: list, iou_threshold: float = IOU_THRESHOLD) -> list:
+    """Keep one box per object: highest score first, drop boxes that overlap a kept one.
+
+    The detector often returns the same object twice with different classes (a wrapper as
+    "bag_wrapper" and "carton_paper"). Review time goes into rejecting such duplicates, so
+    the lower-scored one is dropped regardless of class. `preds` need x, y, w, h and score;
+    the input order of the kept boxes is preserved.
+    """
+    kept: list[int] = []
+    for i in sorted(range(len(preds)), key=lambda i: -preds[i].score):
+        a = Item("", preds[i].x, preds[i].y, preds[i].w, preds[i].h)
+        if all(
+            iou(a, Item("", preds[j].x, preds[j].y, preds[j].w, preds[j].h)) < iou_threshold
+            for j in kept
+        ):
+            kept.append(i)
+    return [preds[i] for i in sorted(kept)]
+
+
 def match_predictions(
     preds: list[Item], gts: list[Item], iou_threshold: float = IOU_THRESHOLD
 ) -> list[bool]:
