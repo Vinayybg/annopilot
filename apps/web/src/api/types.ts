@@ -127,7 +127,7 @@ export interface AuditSummary {
 
 export interface EffortSummary {
   boxes: number;
-  counts: { drawn: number; confirmed: number; corrected: number; auto: number };
+  counts: { drawn: number; confirmed: number; corrected: number; rejected: number; auto: number };
   seconds_per_box: Record<string, { value: number; basis: "measured" | "assumed"; n: number }>;
   manual_seconds: number;
   assisted_seconds: number;

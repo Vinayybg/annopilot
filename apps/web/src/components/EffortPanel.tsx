@@ -6,6 +6,7 @@ const LABELS: [keyof EffortSummary["counts"], string][] = [
   ["drawn", "Drawn by hand"],
   ["confirmed", "Suggestion confirmed"],
   ["corrected", "Suggestion corrected"],
+  ["rejected", "Suggestion rejected (no box)"],
   ["auto", "Auto-accepted"],
 ];
 

@@ -89,6 +89,17 @@ export default function EditorPage() {
     [images, index, navigate, projectId],
   );
 
+  const goReview = useCallback(async () => {
+    try {
+      const queue = (await api.reviewQueue(projectId)).filter((q) => q.image_id !== imageId);
+      const next = queue.find((q) => q.image_id > imageId) ?? queue[0];
+      if (next) navigate(`/projects/${projectId}/images/${next.image_id}`);
+      else setNotice("Review queue is empty.");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [projectId, imageId, navigate]);
+
   const replace = useCallback((updated: Annotation) => {
     setAnnotations((a) => a.map((x) => (x.id === updated.id ? updated : x)));
   }, []);
@@ -168,7 +179,8 @@ export default function EditorPage() {
         setSelected(null);
         setDraft(null);
         dragStart.current = null;
-      } else if (e.key === "ArrowRight" || e.key === "d") go(1);
+      } else if (e.key === "n") void goReview();
+      else if (e.key === "ArrowRight" || e.key === "d") go(1);
       else if (e.key === "ArrowLeft" || e.key === "a") go(-1);
       else if (/^[1-9]$/.test(e.key)) {
         const c = project?.classes[Number(e.key) - 1];
@@ -177,7 +189,7 @@ export default function EditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, project, go, remove, changeClass, accept]);
+  }, [selected, project, go, goReview, remove, changeClass, accept]);
 
   const imagePoint = (stage: Konva.Stage) => {
     const p = stage.getPointerPosition();
@@ -278,6 +290,9 @@ export default function EditorPage() {
           {suggesting ? "Detecting…" : "Suggest boxes"}
         </button>
         {proposedCount > 0 && <button onClick={() => void acceptAll()}>Accept all ({proposedCount})</button>}
+        <button onClick={() => void goReview()} title="Jump to the next image with suggestions (N)">
+          Next to review →
+        </button>
         <button onClick={() => go(-1)} disabled={index <= 0}>
           ← Prev
         </button>
@@ -326,7 +341,7 @@ export default function EditorPage() {
             ))}
           </ul>
           <p className="hint">
-            Drag to draw · click a box to select · <kbd>Enter</kbd> accepts a suggestion · <kbd>Del</kbd> removes/rejects · <kbd>1</kbd>–<kbd>9</kbd> class · <kbd>A</kbd>/<kbd>D</kbd> prev/next · wheel zoom · shift-drag pan
+            Drag to draw · click a box to select · <kbd>Enter</kbd> accepts a suggestion · <kbd>Del</kbd> removes/rejects · <kbd>1</kbd>–<kbd>9</kbd> class · <kbd>A</kbd>/<kbd>D</kbd> prev/next · <kbd>N</kbd> next to review · wheel zoom · shift-drag pan
           </p>
           {notice && <p className="muted">{notice}</p>}
           {error && <p className="error">{error}</p>}

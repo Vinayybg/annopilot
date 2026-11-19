@@ -7,9 +7,11 @@ Each exported-quality box ends in one of four ways:
   auto       accepted without review (error-controlled)
 Only images that went through the assisted route (at least one model-made box) are counted, so
 imported or hand-labeled reference images do not dilute the result.
-The time per action is the median gap between consecutive logged actions of that kind
-(1-60 s gaps only, so bulk imports and breaks are ignored); with too few samples an assumed
-default is used and flagged as such.
+Suggestions the reviewer rejected are not boxes, but they cost time, so they are counted as a
+fifth action ("rejected") and included in the assisted time.
+The time per action is the median time spent per box (the gaps before its own logged actions;
+pauses over 20 s are ignored, so breaks, waiting and bulk imports do not count); with too few
+samples an assumed default is used and flagged as such.
 """
 
 from __future__ import annotations
@@ -21,9 +23,15 @@ from sqlalchemy.orm import Session
 
 from app.models import Annotation, AnnotationEvent, Image
 
-ASSUMED_SECONDS = {"drawn": 8.0, "confirmed": 1.5, "corrected": 5.0, "auto": 0.0}
+ASSUMED_SECONDS = {
+    "drawn": 8.0,
+    "confirmed": 1.5,
+    "corrected": 5.0,
+    "rejected": 1.0,
+    "auto": 0.0,
+}
 MIN_SAMPLES = 10
-GAP_MIN, GAP_MAX = 1.0, 60.0
+GAP_MIN, GAP_MAX = 1.0, 20.0
 
 
 def _changed(before: dict | None, after: dict | None) -> bool:
@@ -55,56 +63,55 @@ def summary(db: Session, project_id: int) -> dict:
         )
     )
     corrected_ids: set[int] = set()
-    gaps: dict[str, list[float]] = {"drawn": [], "confirmed": []}
+    rejected_ids: set[int] = set()
+    # time spent on each box: the gaps before its own events (pauses over GAP_MAX are ignored,
+    # so waiting, breaks and bulk imports do not count)
+    spent: dict[int, float] = {}
     prev = None
     for e in events:
-        if prev is not None:
-            gap = (e.created_at - prev.created_at).total_seconds()
-            if GAP_MIN <= gap <= GAP_MAX and e.data:
-                after = e.data.get("after") or {}
-                if e.action == "create" and after.get("source") == "manual":
-                    gaps["drawn"].append(gap)
-                elif e.action == "update" and after.get("status") == "accepted":
-                    before = e.data.get("before") or {}
-                    if before.get("status") == "proposed" and not _changed(before, after):
-                        gaps["confirmed"].append(gap)
-        if e.action == "update" and e.annotation_id is not None and e.data:
-            if _changed(e.data.get("before"), e.data.get("after")):
+        if e.annotation_id is not None and e.data:
+            if e.action == "update" and _changed(e.data.get("before"), e.data.get("after")):
                 corrected_ids.add(e.annotation_id)
+            if e.action == "update":
+                before, after = e.data.get("before") or {}, e.data.get("after") or {}
+                if before.get("status") == "proposed" and after.get("status") == "rejected":
+                    rejected_ids.add(e.annotation_id)
+            if prev is not None and e.action in ("create", "update", "delete"):
+                gap = (e.created_at - prev.created_at).total_seconds()
+                if GAP_MIN <= gap <= GAP_MAX:
+                    spent[e.annotation_id] = spent.get(e.annotation_id, 0.0) + gap
         prev = e
 
-    counts = {"drawn": 0, "confirmed": 0, "corrected": 0, "auto": 0}
+    counts = {"drawn": 0, "confirmed": 0, "corrected": 0, "rejected": 0, "auto": 0}
+    samples: dict[str, list[float]] = {k: [] for k in counts}
     for a in anns:
         if a.status == "auto_accepted":
-            counts["auto"] += 1
+            kind = "auto"
         elif a.source == "manual":
-            counts["drawn"] += 1
+            kind = "drawn"
         elif a.id in corrected_ids:
-            counts["corrected"] += 1
+            kind = "corrected"
         else:
-            counts["confirmed"] += 1
+            kind = "confirmed"
+        counts[kind] += 1
+        if kind != "auto" and a.id in spent:
+            samples[kind].append(spent[a.id])
+    counts["rejected"] = len(rejected_ids)
+    samples["rejected"] = [spent[i] for i in rejected_ids if i in spent]
 
     seconds: dict[str, dict] = {}
     for k, default in ASSUMED_SECONDS.items():
-        samples = gaps.get(k, [])
-        if len(samples) >= MIN_SAMPLES:
-            seconds[k] = {
-                "value": round(median(samples), 2),
-                "basis": "measured",
-                "n": len(samples),
-            }
+        s = samples[k]
+        if k != "auto" and len(s) >= MIN_SAMPLES:
+            seconds[k] = {"value": round(median(s), 2), "basis": "measured", "n": len(s)}
         else:
-            seconds[k] = {"value": default, "basis": "assumed", "n": len(samples)}
-    # a corrected box costs at least as much as a confirmation
-    seconds["corrected"]["value"] = max(
-        seconds["corrected"]["value"], seconds["confirmed"]["value"]
-    )
+            seconds[k] = {"value": default, "basis": "assumed", "n": len(s)}
 
-    total = sum(counts.values())
-    manual_cost = total * seconds["drawn"]["value"]
+    boxes = sum(v for k, v in counts.items() if k != "rejected")
+    manual_cost = boxes * seconds["drawn"]["value"]
     actual = sum(counts[k] * seconds[k]["value"] for k in counts)
     return {
-        "boxes": total,
+        "boxes": boxes,
         "counts": counts,
         "seconds_per_box": seconds,
         "manual_seconds": round(manual_cost, 1),
