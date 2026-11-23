@@ -25,6 +25,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app.conformal import Item, match_predictions, select_confident
+from app.detection_metrics import coco_map, mean_matched_iou
 
 ALPHAS = (0.05, 0.10, 0.15, 0.20, 0.30)
 FIXED_THRESHOLDS = (0.3, 0.5, 0.7, 0.9)
@@ -74,6 +75,12 @@ def fixed_split_report(calib: list[ImageData], test: list[ImageData]) -> dict:
     return out
 
 
+def detection_report(test: list[ImageData], min_score: float = 0.3) -> dict:
+    """Model quality on the test images, independent of conformal labeling."""
+    images = [(im.preds, im.gts) for im in test]
+    return {"coco": coco_map(images), "box_quality": mean_matched_iou(images, min_score)}
+
+
 def _quantile(values: list[float], q: float) -> float:
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(q * (len(ordered) - 1) + 0.5))]
@@ -107,7 +114,7 @@ def resplit_report(
     return report
 
 
-def to_markdown(meta: dict, fixed: dict, resplit: dict) -> str:
+def to_markdown(meta: dict, fixed: dict, resplit: dict, detection: dict | None = None) -> str:
     pct = lambda v: "n/a" if v is None else f"{100 * v:.1f}%"  # noqa: E731
     lines = [
         "# Conformal labeling evaluation",
@@ -151,6 +158,25 @@ def to_markdown(meta: dict, fixed: dict, resplit: dict) -> str:
             f"| {pct(float(a))} | {pct(o['mean_error'])} | {pct(o['p90_error'])} | "
             f"{pct(o['share_runs_above_target'])} | {pct(o['mean_objects_covered'])} |"
         )
+    if detection:
+        c, q = detection["coco"], detection["box_quality"]
+        lines += [
+            "",
+            "## Detection quality on the test images",
+            "",
+            f"- mAP@[.5:.95]: {c['map']:.3f}; AP50: {c['ap50']:.3f}; AP75: {c['ap75']:.3f} "
+            f"({c['n_objects']} objects; COCO protocol, predictions kept at score >= "
+            f"{meta['threshold']})",
+            f"- Box quality: mean IoU {q['mean_iou']:.3f} over the {q['matched']} predictions "
+            f"with score >= {q['min_score']} that match an object (same class, IoU >= 0.5)"
+            if q["mean_iou"] is not None
+            else "- Box quality: no prediction matched an object",
+            "",
+            "| Class | AP@[.5:.95] | AP50 |",
+            "|---|---|---|",
+        ]
+        for name, v in c["per_class_map"].items():
+            lines.append(f"| {name} | {v:.3f} | {c['per_class_ap50'][name]:.3f} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -252,10 +278,14 @@ def main(argv: list[str] | None = None) -> None:
     }
     fixed = fixed_split_report(calib, test)
     resplit = resplit_report(calib + test, len(calib), args.resplits, args.seed)
-    md = to_markdown(meta, fixed, resplit)
+    detection = detection_report(test)
+    md = to_markdown(meta, fixed, resplit, detection)
     (args.out / f"conformal_project{args.project}.md").write_text(md)
     (args.out / f"conformal_project{args.project}.json").write_text(
-        json.dumps({"meta": meta, "fixed_split": fixed, "resplits": resplit}, indent=2)
+        json.dumps(
+            {"meta": meta, "fixed_split": fixed, "resplits": resplit, "detection": detection},
+            indent=2,
+        )
     )
     print()
     print(md)

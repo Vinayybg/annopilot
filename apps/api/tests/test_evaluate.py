@@ -65,3 +65,23 @@ def test_markdown_renders():
     }
     md = to_markdown(meta, fixed, rep)
     assert "Target error" in md and "re-splits" in md
+
+
+def test_markdown_includes_detection_section():
+    from app.evaluate import detection_report
+
+    img = ImageData(1, [Item("a", 0, 0, 10, 10)], [Item("a", 0, 0, 10, 10, 0.9)], [True])
+    det = detection_report([img])
+    assert det["coco"]["map"] == 1.0 and det["box_quality"]["mean_iou"] == 1.0
+    meta = {
+        "model": "m",
+        "threshold": 0.1,
+        "n_calib_images": 1,
+        "n_test_images": 1,
+        "resplits": 1,
+        "recall_ceiling_test": 1.0,
+        "recall_ceiling_calib": 1.0,
+    }
+    fixed = fixed_split_report([img], [img])
+    md = to_markdown(meta, fixed, resplit_report([img, img], 1, 1), det)
+    assert "mAP@[.5:.95]: 1.000" in md and "| a | 1.000 | 1.000 |" in md
