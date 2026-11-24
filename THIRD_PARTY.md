@@ -1,24 +1,39 @@
 # Third-party models, libraries and datasets
 
-Every external component used by AnnoPilot is listed here with its license and citation. Licenses marked "verify" must be re-checked against the primary source before release.
+Everything else in this repository (backend, frontend, conformal labeling, evaluation code, study tooling) was written for this project. This file lists every external component that is used, with its role and license. Entries marked **verify** must be checked against the primary source before the report is submitted.
 
-## Models
+## Model
 
 | Component | Role | License | Source |
 |---|---|---|---|
-| D-FINE / RF-DETR | Detector (chosen after bake-off) | Apache-2.0 (verify size variant) | Official repositories |
-| MobileSAM | Click-to-mask | Apache-2.0 (official repo) | ChaoningZhang/MobileSAM |
-| SAM 2 | Mask propagation | Apache-2.0 | facebookresearch/sam2 |
-| OWLv2 | Open-vocabulary detection | Apache-2.0 | google/owlv2 on Hugging Face |
+| RF-DETR (Small) | Pretrained detector, fine-tuned by me on TACO | Apache-2.0 for the Nano to Large sizes (**verify** for the Small checkpoint) | https://github.com/roboflow/rf-detr |
+
+The fine-tuned weights are derived from the RF-DETR Small pretrained checkpoint and the TACO training images and annotations.
+
+## Dataset
+
+| Dataset | Use | License | Source |
+|---|---|---|---|
+| TACO (Trash Annotations in Context) | Fine-tuning, calibration, test set, user study images | Annotations CC BY 4.0; each image keeps the license given by its Flickr author (**verify**; per-image attribution in `data/taco/attribution.csv`) | http://tacodataset.org, https://github.com/pedropro/TACO |
+
+The 60 TACO categories are merged into 9 classes by `scripts/prepare_taco.py`.
 
 ## Libraries
 
-Backend: FastAPI, Pydantic, SQLAlchemy, Alembic, psycopg, Pillow, Uvicorn.
-Frontend: React, Vite, TypeScript.
+Backend: FastAPI, Pydantic, Uvicorn, SQLAlchemy, Alembic, psycopg, Pillow, httpx, python-multipart.
+Model service: PyTorch (CPU), torchvision, NumPy, OpenCV and supervision (pulled in by RF-DETR).
+Frontend: React, React Router, Konva, react-konva, Vite, TypeScript, Vitest.
 Infrastructure: PostgreSQL, Redis, nginx, Docker.
+Development: pytest, ruff.
 
-Versions are pinned in `apps/api/pyproject.toml` and `apps/web/package-lock.json`.
+Exact versions are pinned in `apps/api/pyproject.toml`, `apps/model/pyproject.toml` and `apps/web/package-lock.json`. All of these are open-source projects under permissive licenses (MIT, BSD, Apache-2.0, HPND, PostgreSQL license), except psycopg (LGPL-3.0, used unmodified as a library). **Verify** the Redis image license for the tag used in `docker-compose.yml`.
 
-## Datasets
+## Methods and references
 
-To be filled in once the dataset is chosen (candidate: Open Images V7 subset; annotations CC BY 4.0, images CC BY 2.0 with per-image attribution).
+- Vovk, V., Gammerman, A., Shafer, G. (2005). *Algorithmic Learning in a Random World.* Springer. (conformal prediction)
+- Benjamini, Y., Hochberg, Y. (1995). Controlling the false discovery rate. *Journal of the Royal Statistical Society B*, 57(1), 289-300.
+- Lin, T.-Y. et al. (2014). Microsoft COCO: Common Objects in Context. *ECCV.* (AP metric and COCO format)
+- Proença, P. F., Simões, P. (2020). TACO: Trash Annotations in Context for Litter Detection. arXiv:2003.06975.
+- RF-DETR paper and repository: see the link above (**verify** the exact citation before submission).
+
+The evaluation code in `apps/api/app/detection_metrics.py` is my own implementation of COCO-style AP; it was checked against `pycocotools` on random data in the tests, but `pycocotools` is not a dependency.

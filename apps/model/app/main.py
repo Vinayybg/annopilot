@@ -9,6 +9,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 
 from .detector import Detector
+from .weights import resolve_checkpoint
 
 log = logging.getLogger("annopilot.model")
 
@@ -46,9 +47,14 @@ class InfoOut(BaseModel):
 
 
 def load_detector() -> Detector | None:
-    checkpoint = os.environ.get("MODEL_CHECKPOINT", "/models/checkpoint_best_total.pth")
-    if not os.path.exists(checkpoint):
-        log.warning("No checkpoint at %s; /predict will answer 503.", checkpoint)
+    wanted = os.environ.get("MODEL_CHECKPOINT", "/models/checkpoint_best_total.pth")
+    checkpoint = resolve_checkpoint(
+        wanted,
+        os.environ.get("MODEL_CHECKPOINT_URL"),
+        os.environ.get("MODEL_CHECKPOINT_SHA256"),
+    )
+    if checkpoint is None:
+        log.warning("No checkpoint at %s; /predict will answer 503.", wanted)
         return None
     from .detector import RFDetrDetector
 

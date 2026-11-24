@@ -27,6 +27,8 @@ services:
       dockerfile: docker/model.Dockerfile
     environment:
       MODEL_CHECKPOINT: /models/checkpoint_best_total.pth
+      MODEL_CHECKPOINT_URL: ${MODEL_CHECKPOINT_URL:-}
+      MODEL_CHECKPOINT_SHA256: ${MODEL_CHECKPOINT_SHA256:-}
     volumes:
       - ./data/spike:/models:ro
       - modelcache:/cache
