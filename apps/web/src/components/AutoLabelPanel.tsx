@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { Job } from "../api/types";
+import Frame from "./Frame";
 import ModelSelect, { loadChoice, type ModelChoice } from "./ModelSelect";
 
 const TARGETS = [0.05, 0.1, 0.2];
@@ -67,14 +68,15 @@ export default function AutoLabelPanel({ projectId, onDone }: { projectId: numbe
   const r = job?.result;
 
   return (
-    <section>
+    <Frame className={active ? "scan-frame" : ""}>
       <h3>Auto-label</h3>
       <p className="muted">
-        The model labels your unlabeled images. Boxes it is confident about are accepted automatically with a
-        controlled error rate; medium-confidence boxes go to a review queue; the rest stay for you to draw.
+        Confident boxes are accepted with a controlled error rate, medium ones wait in the review queue, and the rest stay for you to draw.
       </p>
-      <p className="row">
+      <div className="row">
         <ModelSelect value={model} onChange={setModel} disabled={active} />
+      </div>
+      <div className="row">
         <label>
           Target error{" "}
           <select value={alpha} onChange={(e) => setAlpha(Number(e.target.value))} disabled={active}>
@@ -86,42 +88,44 @@ export default function AutoLabelPanel({ projectId, onDone }: { projectId: numbe
           </select>
         </label>
         <label>
-          Review boxes from score{" "}
-          <input
-            type="number"
-            min={0}
-            max={1}
-            step={0.05}
-            value={review}
-            onChange={(e) => setReview(Number(e.target.value))}
-            disabled={active}
-            style={{ width: "5em" }}
-          />
+          Review from score{" "}
+          <input type="number" min={0} max={1} step={0.05} value={review} onChange={(e) => setReview(Number(e.target.value))} disabled={active} style={{ width: "5em" }} />
         </label>
-        <button className="btn" onClick={() => void start()} disabled={active}>
+        <span className="spacer" />
+        <button className="primary" onClick={() => void start()} disabled={active}>
           {active ? "Running…" : "Run auto-label"}
         </button>
-      </p>
+      </div>
       {error && <p className="error">{error}</p>}
       {job && active && (
-        <p>
-          <progress value={job.progress} max={Math.max(job.total, 1)} /> {pct}% · {job.message}
-        </p>
+        <div>
+          <div className="meter scanning">
+            <i style={{ width: `${pct}%` }} />
+          </div>
+          <p className="muted num">
+            {pct}% · {job.message}
+          </p>
+        </div>
       )}
       {job?.status === "failed" && <p className="error">Auto-label failed: {job.message}</p>}
       {r && job?.status === "done" && (
-        <ul>
-          <li>
-            <b>{r.auto_accepted}</b> boxes auto-accepted at a target error of {Math.round(r.alpha * 100)}%
-          </li>
-          <li>
-            <b>{r.proposed_for_review}</b> boxes waiting for your review (open an image to confirm or fix them)
-          </li>
-          <li className="muted">
-            Calibrated on {r.calibration.images} human-labeled images; applied to {r.pool.images} unlabeled images.
-          </li>
-        </ul>
+        <>
+          <div className="steps">
+            <div className="step auto">
+              <b>{r.auto_accepted}</b>accepted
+            </div>
+            <div className="step review">
+              <b>{r.proposed_for_review}</b>to review
+            </div>
+            <div className="step hand">
+              <b>{Math.max(0, r.pool.images)}</b>images scanned
+            </div>
+          </div>
+          <p className="muted">
+            Target error {Math.round(r.alpha * 100)}%, calibrated on {r.calibration.images} labeled images.
+          </p>
+        </>
       )}
-    </section>
+    </Frame>
   );
 }

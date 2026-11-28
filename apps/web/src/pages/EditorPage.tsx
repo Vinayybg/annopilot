@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Image as KImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
-import type Konva from "konva";
+import Konva from "konva";
 import { api } from "../api/client";
 import type { Annotation, Box, ImageItem, Project } from "../api/types";
 import ModelSelect, { loadChoice, type ModelChoice } from "../components/ModelSelect";
 import { boxFromPoints, clampBox, fitView, zoomAt, type View } from "../lib/geometry";
+import { clampScore, isShown, loadMinScore, nextToReview, saveMinScore } from "../lib/review";
 
 export default function EditorPage() {
   const params = useParams();
@@ -26,6 +27,8 @@ export default function EditorPage() {
   const [suggesting, setSuggesting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [model, setModel] = useState<ModelChoice>(loadChoice);
+  const [minScore, setMinScore] = useState<number>(loadMinScore);
+  const minScoreRef = useRef(minScore);
 
   const wrap = useRef<HTMLDivElement>(null);
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
@@ -33,8 +36,9 @@ export default function EditorPage() {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const panning = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
-  const visible = useMemo(() => annotations.filter((a) => a.status !== "rejected"), [annotations]);
+  const visible = useMemo(() => annotations.filter((a) => isShown(a, minScore)), [annotations, minScore]);
   const proposedCount = visible.filter((a) => a.status === "proposed").length;
+  const hiddenCount = annotations.filter((a) => a.status === "proposed" && !isShown(a, minScore)).length;
   const image = images.find((i) => i.id === imageId) ?? null;
   const index = images.findIndex((i) => i.id === imageId);
   const colorOf = useMemo(() => {
@@ -58,7 +62,13 @@ export default function EditorPage() {
     setNotice(null);
     setAnnotations([]);
     setBitmap(null);
-    void api.listAnnotations(imageId).then(setAnnotations).catch((e: Error) => setError(e.message));
+    void api
+      .listAnnotations(imageId)
+      .then((list) => {
+        setAnnotations(list);
+        setSelected(nextToReview(list, minScoreRef.current));
+      })
+      .catch((e: Error) => setError(e.message));
     const img = new window.Image();
     img.onload = () => setBitmap(img);
     img.src = api.imageUrl(imageId);
@@ -71,11 +81,30 @@ export default function EditorPage() {
     ro.observe(el);
     setSize({ w: el.clientWidth, h: el.clientHeight });
     return () => ro.disconnect();
-  }, []);
+  }, [project !== null && image !== null]);
 
   useEffect(() => {
     if (image) setView(fitView(size.w, size.h, image.width, image.height));
   }, [image, size.w, size.h]);
+
+  // New boxes "lock on": they snap in from a larger, faint outline.
+  const seen = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    seen.current = new Set();
+  }, [imageId]);
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    for (const a of annotations) {
+      if (seen.current.has(a.id)) continue;
+      seen.current.add(a.id);
+      const node = rects.current.get(a.id);
+      if (!node || reduce) continue;
+      const { x, y, w, h } = a.bbox;
+      const grow = 0.06;
+      node.setAttrs({ opacity: 0, x: x - w * grow, y: y - h * grow, width: w * (1 + 2 * grow), height: h * (1 + 2 * grow) });
+      new Konva.Tween({ node, duration: 0.35, opacity: 1, x, y, width: w, height: h, easing: Konva.Easings.EaseOut }).play();
+    }
+  }, [annotations, visible]);
 
   useEffect(() => {
     const node = selected !== null ? rects.current.get(selected) : undefined;
@@ -110,27 +139,47 @@ export default function EditorPage() {
   const remove = useCallback(
     async (id: number) => {
       const target = annotations.find((x) => x.id === id);
+      let after: Annotation[];
       if (target?.status === "proposed") {
-        replace(await api.updateAnnotation(id, { status: "rejected" }));
+        const updated = await api.updateAnnotation(id, { status: "rejected" });
+        replace(updated);
+        after = annotations.map((x) => (x.id === id ? updated : x));
       } else {
         await api.deleteAnnotation(id);
         setAnnotations((a) => a.filter((x) => x.id !== id));
+        after = annotations.filter((x) => x.id !== id);
       }
-      setSelected(null);
+      // Keep the review loop going: the next waiting suggestion (best score first) is selected.
+      setSelected(target?.status === "proposed" ? nextToReview(after, minScoreRef.current, id) : null);
     },
     [annotations, replace],
   );
 
   const accept = useCallback(
     async (id: number) => {
-      replace(await api.updateAnnotation(id, { status: "accepted" }));
+      const wasProposed = annotations.find((x) => x.id === id)?.status === "proposed";
+      const updated = await api.updateAnnotation(id, { status: "accepted" });
+      replace(updated);
+      if (wasProposed) {
+        setSelected(nextToReview(annotations.map((x) => (x.id === id ? updated : x)), minScoreRef.current, id));
+      }
     },
-    [replace],
+    [annotations, replace],
   );
 
-  const acceptAll = async () => {
-    const todo = annotations.filter((a) => a.status === "proposed");
+  // Accepts every suggestion that is shown (at or above the minimum score); hidden ones stay untouched.
+  const acceptAll = useCallback(async () => {
+    const todo = annotations.filter((a) => a.status === "proposed" && isShown(a, minScoreRef.current));
     for (const a of todo) replace(await api.updateAnnotation(a.id, { status: "accepted" }));
+    setSelected(null);
+  }, [annotations, replace]);
+
+  const changeMinScore = (v: number) => {
+    const c = clampScore(v);
+    minScoreRef.current = c;
+    setMinScore(c);
+    saveMinScore(c);
+    setSelected(null);
   };
 
   const suggest = async () => {
@@ -139,7 +188,9 @@ export default function EditorPage() {
     setError(null);
     try {
       const res = await api.suggest(imageId, 0.1, model);
-      setAnnotations(await api.listAnnotations(imageId));
+      const list = await api.listAnnotations(imageId);
+      setAnnotations(list);
+      setSelected(nextToReview(list, minScoreRef.current));
       const ignored = Object.entries(res.unmapped)
         .map(([name, n]) => `${name} ×${n}`)
         .join(", ");
@@ -177,6 +228,7 @@ export default function EditorPage() {
         if (selected !== null) void remove(selected);
       } else if (e.key === "Enter") {
         if (selected !== null) void accept(selected);
+        else void acceptAll();
       } else if (e.key === "Escape") {
         setSelected(null);
         setDraft(null);
@@ -191,7 +243,7 @@ export default function EditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, project, go, goReview, remove, changeClass, accept]);
+  }, [selected, project, go, goReview, remove, changeClass, accept, acceptAll]);
 
   const imagePoint = (stage: Konva.Stage) => {
     const p = stage.getPointerPosition();
@@ -280,19 +332,44 @@ export default function EditorPage() {
 
   if (!project || !image) return <div className="page">{error ? <p className="error">{error}</p> : "Loading…"}</div>;
 
+  const waiting = annotations.filter((a) => a.status === "proposed").length;
+  const settled = annotations.filter((a) => a.status === "accepted" || a.status === "auto_accepted").length;
+
   return (
     <div className="editor">
       <header className="editor-bar">
-        <Link to={`/projects/${projectId}`}>← {project.name}</Link>
-        <span className="muted">
-          {index + 1} / {images.length} · {image.filename}
+        <span className="crumbs">
+          <Link to={`/projects/${projectId}`}>{project.name}</Link>
+          <span className="sep">/</span>
+          <span className="here num">{image.filename}</span>
+          <span className="num">
+            {index + 1} of {images.length}
+          </span>
         </span>
         <span className="spacer" />
         <ModelSelect value={model} onChange={setModel} disabled={suggesting} />
         <button className="primary" onClick={() => void suggest()} disabled={suggesting}>
           {suggesting ? "Detecting…" : "Suggest boxes"}
         </button>
-        {proposedCount > 0 && <button onClick={() => void acceptAll()}>Accept all ({proposedCount})</button>}
+        <label className="score-ctl" title="Suggestions scoring below this value are hidden">
+          Min score
+          <input
+            type="range"
+            min={0}
+            max={0.9}
+            step={0.05}
+            value={minScore}
+            onChange={(e) => changeMinScore(Number(e.target.value))}
+          />
+          <span className="num">
+            {Math.round(minScore * 100)}%{hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ""}
+          </span>
+        </label>
+        {proposedCount > 0 && (
+          <button onClick={() => void acceptAll()} title="Accept every shown suggestion (Enter when nothing is selected)">
+            Accept all ({proposedCount})
+          </button>
+        )}
         <button onClick={() => void goReview()} title="Jump to the next image with suggestions (N)">
           Next to review →
         </button>
@@ -302,54 +379,36 @@ export default function EditorPage() {
         <button onClick={() => go(1)} disabled={index >= images.length - 1}>
           Next →
         </button>
-        <button onClick={() => setView(fitView(size.w, size.h, image.width, image.height))}>Fit</button>
-      </header>
+              </header>
       <div className="editor-body">
-        <aside className="side">
-          <h4>Classes</h4>
-          {project.classes.length === 0 && <p className="muted">Add classes on the project page first.</p>}
+        <aside className="rail left">
+          <h4>Labels</h4>
+          {project.classes.length === 0 && <p className="muted">Add labels on the project page first.</p>}
           <ul className="class-list">
             {project.classes.map((c, i) => (
               <li key={c.id}>
-                <button
-                  className={c.id === activeClass ? "class-btn active" : "class-btn"}
-                  onClick={() => void changeClass(c.id)}
-                >
+                <button className={c.id === activeClass ? "class-btn active" : "class-btn"} onClick={() => void changeClass(c.id)}>
+                  {i < 9 && <kbd>{i + 1}</kbd>}
                   <span className="swatch" style={{ background: c.color }} />
-                  {i < 9 && <kbd>{i + 1}</kbd>} {c.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <h4>Boxes ({visible.length})</h4>
-          <ul className="box-list">
-            {visible.map((a) => (
-              <li key={a.id}>
-                <button className={a.id === selected ? "box-btn active" : "box-btn"} onClick={() => setSelected(a.id)}>
-                  <span className="swatch" style={{ background: colorOf(a.class_id) }} />
-                  {nameOf(a.class_id)}
-                  {a.status === "proposed" && a.score !== null && (
-                    <span className="muted"> · {Math.round(a.score * 100)}%</span>
-                  )}
-                </button>
-                {a.status === "proposed" && (
-                  <button className="chip-x" aria-label="Accept box" onClick={() => void accept(a.id)}>
-                    ✓
-                  </button>
-                )}
-                <button className="chip-x" aria-label="Delete box" onClick={() => void remove(a.id)}>
-                  ×
+                  {c.name}
                 </button>
               </li>
             ))}
           </ul>
           <p className="hint">
-            Drag to draw · click a box to select · <kbd>Enter</kbd> accepts a suggestion · <kbd>Del</kbd> removes/rejects · <kbd>1</kbd>–<kbd>9</kbd> class · <kbd>A</kbd>/<kbd>D</kbd> prev/next · <kbd>N</kbd> next to review · wheel zoom · shift-drag pan
+            <kbd>Enter</kbd> accept · <kbd>Del</kbd> reject<br />
+            <kbd>1</kbd>–<kbd>9</kbd> label · <kbd>N</kbd> next to review<br />
+            <kbd>A</kbd> <kbd>D</kbd> previous / next image<br />
+            Drag to draw · wheel to zoom · shift-drag to pan
           </p>
-          {notice && <p className="muted">{notice}</p>}
-          {error && <p className="error">{error}</p>}
         </aside>
         <div className="stage-wrap" ref={wrap} onContextMenu={(e) => e.preventDefault()}>
+          {suggesting && <div className="scan" />}
+          {notice && <div className="notice">{notice}</div>}
+          {error && <div className="notice error">{error}</div>}
+          <div className="zoom-ctl">
+            <button onClick={() => setView(fitView(size.w, size.h, image.width, image.height))}>Fit to window</button>
+          </div>
           <Stage
             width={size.w}
             height={size.h}
@@ -416,6 +475,46 @@ export default function EditorPage() {
             </Layer>
           </Stage>
         </div>
+        <aside className="rail right">
+          <h4>
+            Boxes <span className="num muted">{visible.length}</span>
+          </h4>
+          <div className="progress-strip" title={`${settled} settled, ${waiting} waiting`}>
+            {annotations.filter((a) => a.status !== "rejected").map((a) => (
+              <i key={a.id} className={a.status === "proposed" ? "todo" : "done"} />
+            ))}
+          </div>
+          {visible.length === 0 && <p className="muted">No boxes yet. Draw one, or press Suggest boxes.</p>}
+          <ul className="box-list">
+            {visible.map((a, i) => (
+              <li key={a.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
+                <button className={a.id === selected ? "box-btn active" : "box-btn"} onClick={() => setSelected(a.id)}>
+                  <span className="box-top">
+                    <span className="swatch" style={{ background: colorOf(a.class_id) }} />
+                    <span className="nm">{nameOf(a.class_id)}</span>
+                    {a.status === "proposed" && a.score !== null && <span className="conf">{Math.round(a.score * 100)}%</span>}
+                    {a.status !== "proposed" && <span className="conf">{a.status === "auto_accepted" ? "auto" : "set"}</span>}
+                  </span>
+                  {a.status === "proposed" && a.score !== null && (
+                    <span className="confbar">
+                      <i className={a.score >= 0.5 ? "hi" : ""} style={{ width: `${Math.round(a.score * 100)}%` }} />
+                    </span>
+                  )}
+                </button>
+                <span className="box-act">
+                  {a.status === "proposed" && (
+                    <button className="ok" aria-label="Accept box" onClick={() => void accept(a.id)}>
+                      ✓
+                    </button>
+                  )}
+                  <button className="no" aria-label="Delete box" onClick={() => void remove(a.id)}>
+                    ×
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
     </div>
   );

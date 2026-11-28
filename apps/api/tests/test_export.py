@@ -148,3 +148,49 @@ def test_annotations_only_export_has_no_images(client):
     r = client.get(f"/api/projects/{pid}/export/coco?include_images=false")
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
     assert not any(n.startswith("images/") for n in names)
+
+
+def test_yolo_export_has_normalised_labels_and_class_file(client):
+    pid, bottle, can, (i1, i2) = make(client)
+    post(client, i1, bottle)  # box x10 y10 w40 h20 on a 200x100 image
+    post(client, i2, can)
+    r = client.get(f"/api/projects/{pid}/export/yolo")
+    assert r.status_code == 200 and "My_Set_yolo.zip" in r.headers["content-disposition"]
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    names = zf.namelist()
+    assert {"data.yaml", "certificate.json", "README.txt"} <= set(names)
+    labels = {n: zf.read(n).decode() for n in names if n.startswith("labels/")}
+    assert len(labels) == 2
+    lines = [line for text in labels.values() for line in text.splitlines()]
+    by_class = {line.split()[0]: line.split() for line in lines}
+    # bottle is class 0: centre (30, 20) of 200x100, size 40x20
+    assert by_class["0"][1:] == ["0.150000", "0.200000", "0.200000", "0.200000"]
+    assert "1" in by_class
+    yaml = zf.read("data.yaml").decode()
+    assert "0: bottle" in yaml and "1: can" in yaml
+    assert not any(n.endswith("annotations.json") for n in names)
+
+
+def test_voc_export_has_one_xml_per_image_with_pixel_boxes(client):
+    import xml.etree.ElementTree as ET
+
+    pid, bottle, can, (i1, i2) = make(client)
+    post(client, i1, bottle)
+    r = client.get(f"/api/projects/{pid}/export/voc?include_images=false")
+    assert r.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    xmls = [n for n in zf.namelist() if n.startswith("Annotations/")]
+    assert len(xmls) == 2  # an image without boxes still gets an (empty) file
+    with_box = next(
+        root for n in xmls if (root := ET.fromstring(zf.read(n))).find("object") is not None
+    )
+    assert with_box.find("size/width").text == "200"
+    box = with_box.find("object/bndbox")
+    assert [box.find(t).text for t in ("xmin", "ymin", "xmax", "ymax")] == ["11", "11", "50", "30"]
+    assert with_box.find("object/name").text == "bottle"
+
+
+def test_other_formats_refuse_an_empty_export(client):
+    pid, *_ = make(client)
+    assert client.get(f"/api/projects/{pid}/export/yolo").status_code == 409
+    assert client.get(f"/api/projects/{pid}/export/voc").status_code == 409

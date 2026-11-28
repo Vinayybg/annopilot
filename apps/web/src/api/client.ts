@@ -63,8 +63,8 @@ export const api = {
     request<Project>("/projects", json("POST", { name, description })),
   getProject: (id: number) => request<Project>(`/projects/${id}`),
   exportPreview: (projectId: number) => request<Certificate>(`/projects/${projectId}/export/preview`),
-  exportUrl: (projectId: number, query = "") =>
-    `/api/projects/${projectId}/export/coco${query}`,
+  exportUrl: (projectId: number, query = "", format: "coco" | "yolo" | "voc" = "coco") =>
+    `/api/projects/${projectId}/export/${format}${query}`,
   startAutoLabel: (projectId: number, alpha: number, reviewThreshold: number, model = "auto") =>
     request<Job>(
       `/projects/${projectId}/auto-label`,

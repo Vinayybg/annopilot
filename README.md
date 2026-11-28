@@ -1,6 +1,6 @@
 # AnnoPilot
 
-General-purpose, AI-assisted image annotation for object detection. Upload any kind of image, define your own labels, let a model suggest boxes, correct them, and export a standard COCO dataset. The app also measures how well the assistance works: detection quality (mAP, IoU), how often auto-accepted boxes are wrong, and how much annotation time it saves.
+General-purpose, AI-assisted image annotation for object detection. Upload any kind of image, define your own labels, let a model suggest boxes, correct them, and export a standard dataset (COCO, YOLO or Pascal VOC). The app also measures how well the assistance works: detection quality (mAP, IoU), how often auto-accepted boxes are wrong, and how much annotation time it saves.
 
 Built for the SRH University Heidelberg *AI Vision* course. Everything in this repository was written for the project; third-party models, libraries and datasets are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
@@ -15,7 +15,7 @@ Built for the SRH University Heidelberg *AI Vision* course. Everything in this r
 - **Auto-label with error control.** You choose a target error rate (for example 5%). The app labels confident boxes automatically, sends medium-confidence boxes to a review queue and leaves the rest to you. The confident set is chosen with conformal prediction and the Benjamini-Hochberg procedure, using a calibration set with known labels (see below). Calibration is done separately for each model and label set, because the models score on different scales.
 - **Audit.** A random sample of auto-accepted boxes is checked by hand. The app reports the observed error with a 95% confidence interval and compares it with the target.
 - **Effort meter.** Every action is logged. The app estimates the time saved compared with drawing every box by hand and says which numbers are measured and which are still assumed.
-- **Export.** COCO JSON plus images in a zip, with a quality certificate (counts per class, auto-accepted share, audit result). Compact and annotations-only variants are available.
+- **Export.** COCO JSON, YOLO (one normalised txt per image plus classes.txt) or Pascal VOC (one XML per image), each with the images in a zip. COCO also carries a quality certificate (counts per class, auto-accepted share, audit result); compact and annotations-only variants are available.
 - **User study tooling.** `app.study` sets up a counterbalanced manual-versus-assisted study and analyses the logs.
 
 ## Quick start

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import Frame from "./Frame";
 import type { Annotation, AuditSummary, LabelClass, ReviewItem } from "../api/types";
 
 function Crop({ ann, className }: { ann: Annotation; className: string }) {
@@ -22,7 +23,7 @@ function Crop({ ann, className }: { ann: Annotation; className: string }) {
       const g = c.getContext("2d");
       if (!g) return;
       g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      g.strokeStyle = "#ff3b30";
+      g.strokeStyle = "#3dd6d0";
       g.lineWidth = 3;
       g.strokeRect((x - sx) * scale, (y - sy) * scale, w * scale, h * scale);
     };
@@ -75,59 +76,77 @@ export default function ReviewAuditPanel({ projectId, classes }: { projectId: nu
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
   const proposed = queue.reduce((n, i) => n + i.proposed, 0);
 
+  const lo = summary?.ci95 ? summary.ci95[0] * 100 : 0;
+  const hi = summary?.ci95 ? summary.ci95[1] * 100 : 0;
+  const axisMax = Math.max(30, Math.ceil((hi + 5) / 10) * 10);
+  const within = summary?.target_error != null && summary.ci95 ? summary.ci95[1] <= summary.target_error : false;
+  const at = (v: number) => `${(v / axisMax) * 100}%`;
+
   return (
-    <section>
-      <h3>Review queue and audit</h3>
+    <Frame>
+      <h3>Review and audit</h3>
       {error && <p className="error">{error}</p>}
       <p>
-        <b>{proposed}</b> suggested boxes on <b>{queue.length}</b> images wait for review.{" "}
-        {queue.length > 0 && (
-          <Link className="btn" to={`/projects/${projectId}/images/${queue[0].image_id}`}>
-            Start review
-          </Link>
-        )}
+        <b className="num">{proposed}</b> suggested boxes on <b className="num">{queue.length}</b> images wait for you.
       </p>
-      <p className="muted">
-        In the editor, Enter accepts a suggested box and Delete rejects it; adjust a box first if it is slightly off.
-      </p>
-
-      <h4>Audit of auto-accepted boxes</h4>
+      {queue.length > 0 && (
+        <Link className="btn" to={`/projects/${projectId}/images/${queue[0].image_id}`}>
+          Start review
+        </Link>
+      )}
+      <h4 style={{ marginTop: "1.1rem" }}>Audit of auto-accepted boxes</h4>
       {summary && summary.auto_accepted_total > 0 ? (
-        <p>
-          {summary.audited} of {summary.auto_accepted_total} checked
+        <>
+          <p className="muted num">
+            {summary.audited} of {summary.auto_accepted_total} checked
+          </p>
           {summary.observed_error !== null && summary.ci95 && (
             <>
-              {" "}
-              · observed error <b>{pct(summary.observed_error)}</b> (95% interval {pct(summary.ci95[0])}–
-              {pct(summary.ci95[1])})
+              <div className="scale" aria-label="Observed error with 95% interval">
+                <div className="track" />
+                <div className={`ci${within ? " ok" : ""}`} style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} />
+                <div className="obs" style={{ left: at(summary.observed_error * 100) }} />
+                {summary.target_error !== null && (
+                  <>
+                    <div className="target" style={{ left: at(summary.target_error * 100) }} />
+                    <span className="t-label" style={{ left: at(summary.target_error * 100) }}>
+                      target
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="scale-axis">
+                <span>0%</span>
+                <span>{axisMax}% wrong</span>
+              </div>
+              <p className="num">
+                {pct(summary.observed_error)} wrong <span className="muted">(95% interval {pct(summary.ci95[0])} to {pct(summary.ci95[1])})</span>
+              </p>
             </>
           )}
-          {summary.target_error !== null && <> · target {pct(summary.target_error)}</>}
-        </p>
+        </>
       ) : (
         <p className="muted">No auto-accepted boxes yet. Run auto-label first.</p>
       )}
       {summary && summary.auto_accepted_total > 0 && !current && (
-        <button className="btn secondary" onClick={() => void startAudit()}>
+        <button className="secondary" onClick={() => void startAudit()}>
           Check a random sample of 30
         </button>
       )}
       {current && (
         <div>
           <p>
-            {sample.length} left · is this a correct <b>{className(current.class_id)}</b> box?
+            <span className="num">{sample.length}</span> left. Is this a correct <b>{className(current.class_id)}</b> box?
           </p>
           <Crop ann={current} className="audit-crop" />
-          <p>
-            <button className="btn" onClick={() => void verdict(current, "correct")}>
+          <div className="row">
+            <button className="primary" onClick={() => void verdict(current, "correct")}>
               Correct
-            </button>{" "}
-            <button className="btn secondary" onClick={() => void verdict(current, "incorrect")}>
-              Wrong (class or position)
             </button>
-          </p>
+            <button onClick={() => void verdict(current, "incorrect")}>Wrong class or position</button>
+          </div>
         </div>
       )}
-    </section>
+    </Frame>
   );
 }

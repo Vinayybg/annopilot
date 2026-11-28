@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import UTC, datetime
+from pathlib import PurePosixPath
+from xml.etree import ElementTree as ET
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -145,4 +147,94 @@ certificate.json   how the labels came about: human-drawn, human-reviewed model
 
 COCO file_name entries are relative to this folder. Polygons are in the displayed
 (EXIF-rotated) pixel frame; the image files themselves are unmodified.
+"""
+
+
+def _stem(file_name: str) -> str:
+    return PurePosixPath(file_name).stem
+
+
+def yolo_files(coco: dict) -> dict[str, str]:
+    """YOLO detection files from a COCO dict: one label file per image, plus data.yaml.
+
+    Each line is `class_index cx cy w h`, all normalised to 0..1; class indices start at 0
+    in the order of `categories`.
+    """
+    index = {c["id"]: i for i, c in enumerate(coco["categories"])}
+    per_image: dict[int, list[str]] = {im["id"]: [] for im in coco["images"]}
+    size = {im["id"]: (im["width"], im["height"]) for im in coco["images"]}
+    for a in coco["annotations"]:
+        w, h = size[a["image_id"]]
+        x, y, bw, bh = a["bbox"]
+        x0, y0 = max(0.0, x), max(0.0, y)
+        x1, y1 = min(float(w), x + bw), min(float(h), y + bh)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        per_image[a["image_id"]].append(
+            f"{index[a['category_id']]} {(x0 + x1) / 2 / w:.6f} {(y0 + y1) / 2 / h:.6f} "
+            f"{(x1 - x0) / w:.6f} {(y1 - y0) / h:.6f}"
+        )
+    files = {}
+    for im in coco["images"]:
+        lines = per_image[im["id"]]
+        files[f"labels/{_stem(im['file_name'])}.txt"] = "\n".join(lines) + ("\n" if lines else "")
+    names = "\n".join(f"  {i}: {c['name']}" for i, c in enumerate(coco["categories"]))
+    files["data.yaml"] = f"path: .\ntrain: images\nval: images\nnames:\n{names}\n"
+    return files
+
+
+def voc_files(coco: dict) -> dict[str, str]:
+    """Pascal VOC annotation files (one XML per image), pixel coordinates, 1-based like VOC."""
+    cat = {c["id"]: c["name"] for c in coco["categories"]}
+    per_image: dict[int, list[dict]] = {im["id"]: [] for im in coco["images"]}
+    for a in coco["annotations"]:
+        per_image[a["image_id"]].append(a)
+    files = {}
+    for im in coco["images"]:
+        w, h = im["width"], im["height"]
+        root = ET.Element("annotation")
+        ET.SubElement(root, "folder").text = "images"
+        ET.SubElement(root, "filename").text = PurePosixPath(im["file_name"]).name
+        size = ET.SubElement(root, "size")
+        ET.SubElement(size, "width").text = str(w)
+        ET.SubElement(size, "height").text = str(h)
+        ET.SubElement(size, "depth").text = "3"
+        ET.SubElement(root, "segmented").text = "0"
+        for a in per_image[im["id"]]:
+            x, y, bw, bh = a["bbox"]
+            xmin = max(1, round(x) + 1)
+            ymin = max(1, round(y) + 1)
+            xmax = min(w, round(x + bw))
+            ymax = min(h, round(y + bh))
+            if xmax < xmin or ymax < ymin:
+                continue
+            obj = ET.SubElement(root, "object")
+            ET.SubElement(obj, "name").text = cat[a["category_id"]]
+            ET.SubElement(obj, "pose").text = "Unspecified"
+            ET.SubElement(obj, "truncated").text = "0"
+            ET.SubElement(obj, "difficult").text = "0"
+            box = ET.SubElement(obj, "bndbox")
+            for tag, val in (("xmin", xmin), ("ymin", ymin), ("xmax", xmax), ("ymax", ymax)):
+                ET.SubElement(box, tag).text = str(val)
+        ET.indent(root)
+        xml = ET.tostring(root, encoding="unicode") + "\n"
+        files[f"Annotations/{_stem(im['file_name'])}.xml"] = xml
+    return files
+
+
+README_YOLO = """AnnoPilot export (YOLO format)
+==============================
+
+images/            the images, named <image id>_<original file name>
+labels/            one .txt per image: class_index center_x center_y width height (0..1)
+data.yaml          class names in index order
+certificate.json   how the labels came about (human-drawn, reviewed, auto-accepted)
+"""
+
+README_VOC = """AnnoPilot export (Pascal VOC format)
+====================================
+
+images/            the images, named <image id>_<original file name>
+Annotations/       one .xml per image: object names and pixel boxes (1-based, like VOC)
+certificate.json   how the labels came about (human-drawn, reviewed, auto-accepted)
 """
