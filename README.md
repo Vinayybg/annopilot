@@ -51,6 +51,8 @@ Without a network connection and without cached weights everything except the su
 
 ## Reproduce the evaluation
 
+The specialist weights were fine-tuned with `notebooks/train_rfdetr_taco.ipynb` (Kaggle, one T4 GPU; not part of the one-command workflow). The published weights are downloaded automatically, so training does not need to be repeated.
+
 The numbers in the report come from these commands. They run inside the API container.
 
 ```bash
@@ -152,7 +154,7 @@ Tests also run in GitHub Actions on every push: ruff, API tests, web tests, web 
 - The open-vocabulary model needs no training but is slower (about 7 s per image on a CPU) and weaker on vague or abstract label names; its quality depends on how well the label name describes the object.
 - Only bounding boxes are used in the editor and in the evaluation.
 - Conformal guarantees assume the calibration images look like the images you label. If your images differ from the calibration set, the real error can be higher; use the audit.
-- Time-saving numbers come from a small user study (four people) and should be read as descriptive, not as a significance test.
+- The user study had two participants (ten images per condition each). Assisted annotation was slower than manual annotation (76.4 versus 32.2 seconds per image) but found more of the reference objects; this is a description, not a significance test. See `reports/study_results.md`.
 
 ## License
 
