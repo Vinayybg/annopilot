@@ -1,0 +1,114 @@
+{
+  "seed": 7,
+  "size": 10,
+  "batches": {
+    "A": [
+      217,
+      39,
+      46,
+      53,
+      505,
+      525,
+      407,
+      55,
+      87,
+      65
+    ],
+    "B": [
+      81,
+      345,
+      516,
+      190,
+      489,
+      465,
+      67,
+      390,
+      393,
+      76
+    ],
+    "practice": [
+      312,
+      141,
+      373
+    ]
+  },
+  "plan": [
+    {
+      "participant": "P1",
+      "steps": [
+        {
+          "position": 1,
+          "name": "study-P1-first",
+          "batch": "A",
+          "condition": "manual",
+          "project_id": 5
+        },
+        {
+          "position": 2,
+          "name": "study-P1-second",
+          "batch": "B",
+          "condition": "assisted",
+          "project_id": 6
+        }
+      ]
+    },
+    {
+      "participant": "P2",
+      "steps": [
+        {
+          "position": 1,
+          "name": "study-P2-first",
+          "batch": "A",
+          "condition": "assisted",
+          "project_id": 7
+        },
+        {
+          "position": 2,
+          "name": "study-P2-second",
+          "batch": "B",
+          "condition": "manual",
+          "project_id": 8
+        }
+      ]
+    },
+    {
+      "participant": "P3",
+      "steps": [
+        {
+          "position": 1,
+          "name": "study-P3-first",
+          "batch": "B",
+          "condition": "manual",
+          "project_id": 9
+        },
+        {
+          "position": 2,
+          "name": "study-P3-second",
+          "batch": "A",
+          "condition": "assisted",
+          "project_id": 10
+        }
+      ]
+    },
+    {
+      "participant": "P4",
+      "steps": [
+        {
+          "position": 1,
+          "name": "study-P4-first",
+          "batch": "B",
+          "condition": "assisted",
+          "project_id": 11
+        },
+        {
+          "position": 2,
+          "name": "study-P4-second",
+          "batch": "A",
+          "condition": "manual",
+          "project_id": 12
+        }
+      ]
+    }
+  ],
+  "unmapped": 0
+}
