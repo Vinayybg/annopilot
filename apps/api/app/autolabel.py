@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app import geometry, prediction_cache
 from app.conformal import Item, match_predictions, select_confident, suppress_overlaps
+from app.model_choice import ModelChoiceError, choose
 from app.model_client import ModelClient, ModelUnavailable, Prediction
 from app.models import Annotation, AnnotationEvent, Image, Job, LabelClass
 from app.storage import Storage
@@ -65,7 +66,7 @@ def run(
         assert job is not None
         try:
             _run(db, job, client, storage)
-        except (AutoLabelError, ModelUnavailable) as exc:
+        except (AutoLabelError, ModelUnavailable, ModelChoiceError) as exc:
             db.rollback()
             _touch(db, job, status="failed", message=str(exc))
         except Exception as exc:  # noqa: BLE001 - report any failure to the UI
@@ -81,18 +82,23 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
     calib_split = params["calib_split"]
     project_id = job.project_id
 
-    info = client.info()
-    if not info.loaded or not info.model_name:
-        raise AutoLabelError("The model service has no model loaded.")
-    model_name = info.model_name
-
-    classes = {
-        c.id: c.name.lower()
-        for c in db.scalars(select(LabelClass).where(LabelClass.project_id == project_id))
-    }
+    label_rows = list(
+        db.scalars(
+            select(LabelClass)
+            .where(LabelClass.project_id == project_id)
+            .order_by(LabelClass.position, LabelClass.id)
+        )
+    )
+    classes = {c.id: c.name.lower() for c in label_rows}
     class_id_by_name = {n: i for i, n in classes.items()}
     if not classes:
         raise AutoLabelError("The project has no label classes.")
+    info = client.info()
+    if not info.loaded or not info.model_name:
+        raise AutoLabelError("The model service has no model loaded.")
+    choice = choose(info, params.get("model", "auto"), [c.name for c in label_rows])
+    model_name = choice.name
+    cache_key = choice.cache_key
 
     calib_images = list(
         db.scalars(
@@ -124,7 +130,7 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
     todo = [
         im
         for im in calib_images + pool_images
-        if prediction_cache.cached(db, im.id, model_name) is None
+        if prediction_cache.cached(db, im.id, cache_key) is None
     ]
     _touch(
         db,
@@ -135,7 +141,9 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
         message=f"Running the detector on {len(todo)} images",
     )
     for k, im in enumerate(todo, 1):
-        prediction_cache.get_predictions(db, client, storage, im, model_name)
+        prediction_cache.get_predictions(
+            db, client, storage, im, cache_key, choice.model_id, choice.labels
+        )
         if k % 5 == 0 or k == len(todo):
             _touch(db, job, progress=k)
 
@@ -156,14 +164,14 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
                 )
             )
         ]
-        preds = _items(known(prediction_cache.cached(db, im.id, model_name) or []))
+        preds = _items(known(prediction_cache.cached(db, im.id, cache_key) or []))
         scores_c += [p.score or 0.0 for p in preds]
         correct_c += match_predictions(preds, gts)
 
     # --- selection over the whole pool ---------------------------------------------------
     pool_preds: list[tuple[Image, Prediction]] = []
     for im in pool_images:
-        for p in known(prediction_cache.cached(db, im.id, model_name) or []):
+        for p in known(prediction_cache.cached(db, im.id, cache_key) or []):
             pool_preds.append((im, p))
     selected = select_pool(scores_c, correct_c, [p.score for _, p in pool_preds], alpha)
 
@@ -233,6 +241,7 @@ def _run(db: Session, job: Job, client: ModelClient, storage: Storage) -> None:
         "alpha": alpha,
         "review_threshold": review_threshold,
         "model_name": model_name,
+        "model_id": choice.model_id,
         "calibration": {
             "split": calib_split,
             "images": len(calib_images),

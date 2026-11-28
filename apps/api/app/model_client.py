@@ -1,6 +1,6 @@
 """Thin HTTP client for the model service (apps/model)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -22,10 +22,18 @@ class Prediction:
 
 
 @dataclass(frozen=True)
+class ModelEntry:
+    id: str  # "specialist" | "open-vocab"
+    name: str
+    open_vocab: bool
+
+
+@dataclass(frozen=True)
 class ModelInfo:
     loaded: bool
     model_name: str | None
     class_names: list[str]
+    models: list[ModelEntry] = field(default_factory=list)
 
 
 class ModelClient:
@@ -40,13 +48,26 @@ class ModelClient:
         except httpx.HTTPError:
             return ModelInfo(False, None, [])
         body = r.json()
-        return ModelInfo(body["loaded"], body["model_name"], body["class_names"])
+        models = [ModelEntry(m["id"], m["name"], m["open_vocab"]) for m in body.get("models", [])]
+        return ModelInfo(body["loaded"], body["model_name"], body["class_names"], models)
 
-    def predict(self, filename: str, data: bytes, threshold: float) -> tuple[str, list[Prediction]]:
+    def predict(
+        self,
+        filename: str,
+        data: bytes,
+        threshold: float,
+        model: str | None = None,
+        labels: list[str] | None = None,
+    ) -> tuple[str, list[Prediction]]:
+        params: dict = {"threshold": threshold}
+        if model is not None:
+            params["model"] = model
+        if labels:
+            params["labels"] = labels
         try:
             r = httpx.post(
                 f"{self.base_url}/predict",
-                params={"threshold": threshold},
+                params=params,
                 files={"file": (filename, data)},
                 timeout=self.timeout,
             )

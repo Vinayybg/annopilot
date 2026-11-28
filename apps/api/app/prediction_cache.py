@@ -24,14 +24,23 @@ def cached(db: Session, image_id: int, model_name: str) -> list[Prediction] | No
 
 
 def get_predictions(
-    db: Session, client: ModelClient, storage: Storage, image: Image, model_name: str
+    db: Session,
+    client: ModelClient,
+    storage: Storage,
+    image: Image,
+    model_name: str,
+    model: str | None = None,
+    labels: list[str] | None = None,
 ) -> list[Prediction]:
-    """Predictions at score >= CACHE_THRESHOLD, from the cache when possible."""
+    """Predictions at score >= CACHE_THRESHOLD, from the cache when possible.
+
+    `model_name` is the cache key (for open-vocab models it includes the label-set hash).
+    """
     hit = cached(db, image.id, model_name)
     if hit is not None:
         return hit
     path = storage.image_path(image.project_id, image.sha256, image.ext)
-    _, preds = client.predict(image.filename, path.read_bytes(), CACHE_THRESHOLD)
+    _, preds = client.predict(image.filename, path.read_bytes(), CACHE_THRESHOLD, model, labels)
     db.add(
         PredictionRow(
             image_id=image.id,

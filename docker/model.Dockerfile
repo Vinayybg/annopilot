@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir torch torchvision --index-url https://download.py
 
 COPY apps/model/pyproject.toml ./
 COPY apps/model/app ./app
-RUN pip install --no-cache-dir ".[rfdetr]"
+RUN pip install --no-cache-dir ".[rfdetr,openvocab]"
 
 RUN useradd --create-home appuser && mkdir -p /cache /models && chown -R appuser /cache
 USER appuser

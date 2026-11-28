@@ -46,3 +46,26 @@ def test_mean_matched_iou():
     r = mean_matched_iou([([shifted, pred(0.2, x=100)], [gt()])], min_score=0.3)
     assert r["matched"] == 1 and r["predictions"] == 1
     assert r["mean_iou"] == pytest.approx(7 / 13)
+
+
+def _images(shift):
+    """Ten images, each with one reference box; the prediction is `shift` pixels off."""
+    from app.conformal import Item
+
+    return [([Item("a", shift, 0, 10, 10, 0.9)], [Item("a", 0, 0, 10, 10)]) for _ in range(10)]
+
+
+def test_bootstrap_interval_is_tight_when_all_images_are_alike():
+    from app.detection_metrics import bootstrap_map
+
+    ci = bootstrap_map(_images(0), n=30)
+    assert ci["lo"] == ci["hi"] == 1.0
+
+
+def test_paired_difference_detects_a_clearly_better_model_and_not_a_tie():
+    from app.detection_metrics import paired_bootstrap_map
+
+    better = paired_bootstrap_map(_images(0), _images(50), n=30)
+    assert better["diff"] > 0.9 and better["significant"]
+    tie = paired_bootstrap_map(_images(0), _images(0), n=30)
+    assert tie["diff"] == 0 and not tie["significant"]

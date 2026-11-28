@@ -4,6 +4,7 @@ import { Image as KImage, Layer, Rect, Stage, Text, Transformer } from "react-ko
 import type Konva from "konva";
 import { api } from "../api/client";
 import type { Annotation, Box, ImageItem, Project } from "../api/types";
+import ModelSelect, { loadChoice, type ModelChoice } from "../components/ModelSelect";
 import { boxFromPoints, clampBox, fitView, zoomAt, type View } from "../lib/geometry";
 
 export default function EditorPage() {
@@ -24,6 +25,7 @@ export default function EditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [model, setModel] = useState<ModelChoice>(loadChoice);
 
   const wrap = useRef<HTMLDivElement>(null);
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
@@ -136,13 +138,13 @@ export default function EditorPage() {
     setNotice(null);
     setError(null);
     try {
-      const res = await api.suggest(imageId);
+      const res = await api.suggest(imageId, 0.1, model);
       setAnnotations(await api.listAnnotations(imageId));
       const ignored = Object.entries(res.unmapped)
         .map(([name, n]) => `${name} ×${n}`)
         .join(", ");
       setNotice(
-        `${res.created.length} suggestion(s)` +
+        `${res.created.length} suggestion(s) from ${res.model_name}` +
           (ignored ? `. Ignored (no matching class in this project): ${ignored}` : ""),
       );
     } catch (e) {
@@ -286,6 +288,7 @@ export default function EditorPage() {
           {index + 1} / {images.length} · {image.filename}
         </span>
         <span className="spacer" />
+        <ModelSelect value={model} onChange={setModel} disabled={suggesting} />
         <button className="primary" onClick={() => void suggest()} disabled={suggesting}>
           {suggesting ? "Detecting…" : "Suggest boxes"}
         </button>

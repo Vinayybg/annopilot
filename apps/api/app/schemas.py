@@ -147,10 +147,17 @@ class EventOut(BaseModel):
     created_at: datetime
 
 
+class ModelEntryOut(BaseModel):
+    id: str
+    name: str
+    open_vocab: bool
+
+
 class ModelInfoOut(BaseModel):
     loaded: bool
     model_name: str | None
     class_names: list[str]
+    models: list[ModelEntryOut] = []
 
 
 class SuggestResult(BaseModel):
@@ -163,6 +170,7 @@ class AutoLabelRequest(BaseModel):
     alpha: float = Field(default=0.05, ge=0.01, le=0.5)
     review_threshold: float = Field(default=0.3, ge=0.0, le=1.0)
     calib_split: str = Field(default="calib", max_length=20)
+    model: str = Field(default="auto", pattern="^(auto|specialist|open-vocab)$")
 
 
 class JobOut(BaseModel):

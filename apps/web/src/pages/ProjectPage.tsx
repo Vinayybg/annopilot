@@ -119,10 +119,10 @@ export default function ProjectPage() {
           ))}
         </ul>
         <form className="row" onSubmit={addClass}>
-          <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="New class, e.g. bottle" />
+          <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="Any label, e.g. bottle, red car, crack" />
           <button type="submit">Add class</button>
-          <button type="button" onClick={() => void importClasses()} title="Add the classes the detector was trained on">
-            Add the model's classes
+          <button type="button" onClick={() => void importClasses()} title="Optional: add the nine litter classes the specialist detector was trained on">
+            Add the specialist's litter classes
           </button>
         </form>
       </section>

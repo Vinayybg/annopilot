@@ -67,10 +67,17 @@ export interface SuggestResult {
   unmapped: Record<string, number>;
 }
 
+export interface ModelEntry {
+  id: "specialist" | "open-vocab";
+  name: string;
+  open_vocab: boolean;
+}
+
 export interface ModelInfo {
   loaded: boolean;
   model_name: string | null;
   class_names: string[];
+  models: ModelEntry[];
 }
 
 export interface Certificate {

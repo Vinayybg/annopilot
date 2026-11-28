@@ -9,6 +9,8 @@ the classes that occur in the ground truth.
 
 from __future__ import annotations
 
+import random
+
 from app.conformal import Item, iou
 
 IOU_THRESHOLDS = tuple(round(0.5 + 0.05 * i, 2) for i in range(10))
@@ -106,4 +108,47 @@ def mean_matched_iou(
         "predictions": n_pred,
         "matched": len(ious),
         "mean_iou": sum(ious) / len(ious) if ious else None,
+    }
+
+
+def _percentile(values: list[float], q: float) -> float:
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(q * (len(ordered) - 1) + 0.5))]
+
+
+def bootstrap_map(images: list[tuple[list[Item], list[Item]]], n: int = 200, seed: int = 0) -> dict:
+    """95% interval of mAP@[.5:.95] from resampling whole images with replacement."""
+    rng = random.Random(seed)
+    stats = []
+    for _ in range(n):
+        sample = [images[rng.randrange(len(images))] for _ in images]
+        stats.append(coco_map(sample)["map"])
+    return {"lo": _percentile(stats, 0.025), "hi": _percentile(stats, 0.975), "n_boot": n}
+
+
+def paired_bootstrap_map(
+    a: list[tuple[list[Item], list[Item]]],
+    b: list[tuple[list[Item], list[Item]]],
+    n: int = 200,
+    seed: int = 0,
+) -> dict:
+    """mAP(a) - mAP(b) on the same images, with a 95% interval over resampled images.
+
+    `a` and `b` hold the predictions of two models for the same images, in the same order. If the
+    interval contains 0, the difference is not significant at this sample size.
+    """
+    if len(a) != len(b):
+        raise ValueError("both models need predictions for the same images")
+    rng = random.Random(seed)
+    diffs = []
+    for _ in range(n):
+        idx = [rng.randrange(len(a)) for _ in a]
+        diffs.append(coco_map([a[i] for i in idx])["map"] - coco_map([b[i] for i in idx])["map"])
+    lo, hi = _percentile(diffs, 0.025), _percentile(diffs, 0.975)
+    return {
+        "diff": coco_map(a)["map"] - coco_map(b)["map"],
+        "lo": lo,
+        "hi": hi,
+        "significant": lo > 0 or hi < 0,
+        "n_boot": n,
     }

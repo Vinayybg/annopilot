@@ -1,10 +1,11 @@
 import io
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 
@@ -40,10 +41,21 @@ class PredictOut(BaseModel):
     detections: list[DetectionOut]
 
 
+class ModelEntry(BaseModel):
+    id: str  # "specialist" or "open-vocab"
+    name: str
+    open_vocab: bool
+    class_names: list[str]  # empty for open-vocabulary models: they take the labels per request
+
+
 class InfoOut(BaseModel):
     loaded: bool
     model_name: str | None
     class_names: list[str]
+    models: list[ModelEntry] = []
+
+
+DEFAULT_OPENVOCAB = "google/owlv2-base-patch16-ensemble"
 
 
 def load_detector() -> Detector | None:
@@ -62,17 +74,54 @@ def load_detector() -> Detector | None:
     return RFDetrDetector(checkpoint, classes, os.environ.get("MODEL_DEVICE", "cpu"))
 
 
+_openvocab_lock = threading.Lock()
+
+
+def openvocab_id() -> str:
+    """Hugging Face id of the open-vocabulary model; an empty OPENVOCAB_MODEL disables it."""
+    return os.environ.get("OPENVOCAB_MODEL", DEFAULT_OPENVOCAB).strip()
+
+
+def get_openvocab(app: FastAPI) -> Detector | None:
+    """The open-vocabulary detector, loaded on first use (its weights are several hundred MB)."""
+    det = getattr(app.state, "openvocab", None)
+    if det is not None or not openvocab_id():
+        return det
+    with _openvocab_lock:
+        det = getattr(app.state, "openvocab", None)
+        if det is None:
+            from .detector import OwlV2Detector
+
+            try:
+                det = OwlV2Detector(openvocab_id(), os.environ.get("MODEL_DEVICE", "cpu"))
+            except Exception as exc:  # noqa: BLE001 - e.g. no network for the first download
+                log.exception("Could not load the open-vocabulary model")
+                detail = f"Open-vocabulary model could not be loaded: {exc}"
+                raise HTTPException(503, detail) from exc
+            app.state.openvocab = det
+    return det
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if getattr(app.state, "detector", None) is None:  # tests inject their own
         app.state.detector = load_detector()
+    if not hasattr(app.state, "openvocab"):
+        app.state.openvocab = None
     yield
 
 
 app = FastAPI(title="AnnoPilot model service", lifespan=lifespan)
 
 
-def _detector(request: Request) -> Detector:
+def _detector(request: Request, model: str) -> Detector:
+    if model == "open-vocab":
+        det = get_openvocab(request.app)
+        if det is None:
+            raise HTTPException(503, "The open-vocabulary model is disabled (OPENVOCAB_MODEL).")
+        return det
+    if model != "specialist":
+        raise HTTPException(422, f"Unknown model '{model}'")
     det = getattr(request.app.state, "detector", None)
     if det is None:
         raise HTTPException(503, "No model loaded. Put a checkpoint at MODEL_CHECKPOINT.")
@@ -87,14 +136,38 @@ def healthz() -> dict[str, str]:
 @app.get("/info", response_model=InfoOut)
 def info(request: Request) -> InfoOut:
     det = getattr(request.app.state, "detector", None)
-    if det is None:
+    ov = getattr(request.app.state, "openvocab", None)
+    models: list[ModelEntry] = []
+    if det is not None:
+        models.append(
+            ModelEntry(
+                id="specialist", name=det.name, open_vocab=False, class_names=list(det.class_names)
+            )
+        )
+    if ov is not None or openvocab_id():
+        name = ov.name if ov is not None else openvocab_id().rsplit("/", 1)[-1]
+        models.append(ModelEntry(id="open-vocab", name=name, open_vocab=True, class_names=[]))
+    if not models:
         return InfoOut(loaded=False, model_name=None, class_names=[])
-    return InfoOut(loaded=True, model_name=det.name, class_names=list(det.class_names))
+    return InfoOut(
+        loaded=True,
+        model_name=det.name if det is not None else models[0].name,
+        class_names=list(det.class_names) if det is not None else [],
+        models=models,
+    )
 
 
 @app.post("/predict", response_model=PredictOut)
-async def predict(request: Request, file: Annotated[UploadFile, File()], threshold: float = 0.1):
-    det = _detector(request)
+async def predict(
+    request: Request,
+    file: Annotated[UploadFile, File()],
+    threshold: float = 0.1,
+    model: str = "specialist",
+    labels: Annotated[list[str] | None, Query()] = None,
+):
+    det = _detector(request, model)
+    if det.open_vocab and not labels:
+        raise HTTPException(422, "The open-vocabulary model needs at least one label")
     data = await file.read()
     try:
         image = Image.open(io.BytesIO(data))
@@ -103,7 +176,8 @@ async def predict(request: Request, file: Annotated[UploadFile, File()], thresho
         raise HTTPException(422, "Not a readable image") from exc
     # Annotations live in the displayed (EXIF-rotated) frame; stored bytes are never modified.
     image = ImageOps.exif_transpose(image)
-    found = det.predict(image, threshold)
+    found = det.predict(image, threshold, labels if det.open_vocab else None)
+    names = list(labels) if det.open_vocab else det.class_names
     return PredictOut(
         model_name=det.name,
         width=image.width,
@@ -111,7 +185,7 @@ async def predict(request: Request, file: Annotated[UploadFile, File()], thresho
         detections=[
             DetectionOut(
                 class_index=d.class_index,
-                class_name=det.class_names[d.class_index],
+                class_name=names[d.class_index],
                 score=d.score,
                 bbox=BoxOut(x=d.x, y=d.y, w=d.w, h=d.h),
             )

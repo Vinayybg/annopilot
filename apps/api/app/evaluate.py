@@ -26,6 +26,7 @@ from sqlalchemy import select
 
 from app.conformal import Item, match_predictions, select_confident
 from app.detection_metrics import coco_map, mean_matched_iou
+from app.model_choice import ModelChoiceError, choose
 
 ALPHAS = (0.05, 0.10, 0.15, 0.20, 0.30)
 FIXED_THRESHOLDS = (0.3, 0.5, 0.7, 0.9)
@@ -206,7 +207,9 @@ def _load_split(db, project_id: int, split: str):
     return out
 
 
-def _predict_all(rows, client, storage, cache_file: Path, threshold: float, label: str):
+def _predict_all(
+    rows, client, storage, cache_file: Path, threshold: float, label: str, choice=None
+):
     cache: dict = {}
     if cache_file.exists():
         cache = json.loads(cache_file.read_text())
@@ -219,7 +222,13 @@ def _predict_all(rows, client, storage, cache_file: Path, threshold: float, labe
     start = time.time()
     for k, (image, _) in enumerate(todo, 1):
         path = storage.image_path(image.project_id, image.sha256, image.ext)
-        model_name, preds = client.predict(image.filename, path.read_bytes(), threshold)
+        model_name, preds = client.predict(
+            image.filename,
+            path.read_bytes(),
+            threshold,
+            choice.model_id if choice else None,
+            choice.labels if choice else None,
+        )
         entries[image.sha256] = [[p.class_name.lower(), p.score, p.x, p.y, p.w, p.h] for p in preds]
         if k % 10 == 0 or k == len(todo):
             eta = (time.time() - start) / k * (len(todo) - k)
@@ -245,27 +254,54 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--threshold", type=float, default=0.1)
     ap.add_argument("--resplits", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--model",
+        default="specialist",
+        choices=["specialist", "open-vocab"],
+        help="open-vocab: zero-shot, the project's label names are the text prompts",
+    )
     ap.add_argument("--out", type=Path, default=Path("/reports"))
     args = ap.parse_args(argv)
 
     from app.db import SessionLocal
     from app.model_client import get_model_client
+    from app.models import LabelClass
     from app.storage import get_storage
 
     client, storage = get_model_client(), get_storage()
-    if not client.info().loaded:
+    info = client.info()
+    if not info.loaded:
         sys.exit("The model service has no model loaded.")
     args.out.mkdir(parents=True, exist_ok=True)
-    cache_file = args.out / f"pred_cache_project{args.project}.json"
+    suffix = "" if args.model == "specialist" else "_" + args.model.replace("-", "")
+    cache_file = args.out / f"pred_cache_project{args.project}{suffix}.json"
 
     with SessionLocal() as db:
+        labels = [
+            c.name
+            for c in db.scalars(
+                select(LabelClass)
+                .where(LabelClass.project_id == args.project)
+                .order_by(LabelClass.position, LabelClass.id)
+            )
+        ]
+        try:
+            choice = choose(info, args.model, labels)
+        except ModelChoiceError as exc:
+            sys.exit(str(exc))
+        if choice.labels:
+            print(f"Zero-shot prompts: {', '.join(choice.labels)}")
         calib_rows = _load_split(db, args.project, args.calib_split)
         test_rows = _load_split(db, args.project, args.test_split)
     if not calib_rows or not test_rows:
         sys.exit(f"No images in split '{args.calib_split}' or '{args.test_split}' of this project.")
     print(f"{len(calib_rows)} calibration and {len(test_rows)} test images.")
-    calib, model = _predict_all(calib_rows, client, storage, cache_file, args.threshold, "calib")
-    test, model = _predict_all(test_rows, client, storage, cache_file, args.threshold, "test")
+    calib, model = _predict_all(
+        calib_rows, client, storage, cache_file, args.threshold, "calib", choice
+    )
+    test, model = _predict_all(
+        test_rows, client, storage, cache_file, args.threshold, "test", choice
+    )
 
     meta = {
         "model": model,
@@ -280,8 +316,8 @@ def main(argv: list[str] | None = None) -> None:
     resplit = resplit_report(calib + test, len(calib), args.resplits, args.seed)
     detection = detection_report(test)
     md = to_markdown(meta, fixed, resplit, detection)
-    (args.out / f"conformal_project{args.project}.md").write_text(md)
-    (args.out / f"conformal_project{args.project}.json").write_text(
+    (args.out / f"conformal_project{args.project}{suffix}.md").write_text(md)
+    (args.out / f"conformal_project{args.project}{suffix}.json").write_text(
         json.dumps(
             {"meta": meta, "fixed_split": fixed, "resplits": resplit, "detection": detection},
             indent=2,

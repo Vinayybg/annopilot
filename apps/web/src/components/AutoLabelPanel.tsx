@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { Job } from "../api/types";
+import ModelSelect, { loadChoice, type ModelChoice } from "./ModelSelect";
 
 const TARGETS = [0.05, 0.1, 0.2];
 
 export default function AutoLabelPanel({ projectId, onDone }: { projectId: number; onDone: () => void }) {
   const [alpha, setAlpha] = useState(0.05);
   const [review, setReview] = useState(0.3);
+  const [model, setModel] = useState<ModelChoice>(loadChoice);
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -52,7 +54,7 @@ export default function AutoLabelPanel({ projectId, onDone }: { projectId: numbe
   const start = async () => {
     setError(null);
     try {
-      const j = await api.startAutoLabel(projectId, alpha, review);
+      const j = await api.startAutoLabel(projectId, alpha, review, model);
       setJob(j);
       poll(j.id);
     } catch (e) {
@@ -72,6 +74,7 @@ export default function AutoLabelPanel({ projectId, onDone }: { projectId: numbe
         controlled error rate; medium-confidence boxes go to a review queue; the rest stay for you to draw.
       </p>
       <p className="row">
+        <ModelSelect value={model} onChange={setModel} disabled={active} />
         <label>
           Target error{" "}
           <select value={alpha} onChange={(e) => setAlpha(Number(e.target.value))} disabled={active}>

@@ -65,10 +65,10 @@ export const api = {
   exportPreview: (projectId: number) => request<Certificate>(`/projects/${projectId}/export/preview`),
   exportUrl: (projectId: number, query = "") =>
     `/api/projects/${projectId}/export/coco${query}`,
-  startAutoLabel: (projectId: number, alpha: number, reviewThreshold: number) =>
+  startAutoLabel: (projectId: number, alpha: number, reviewThreshold: number, model = "auto") =>
     request<Job>(
       `/projects/${projectId}/auto-label`,
-      json("POST", { alpha, review_threshold: reviewThreshold }),
+      json("POST", { alpha, review_threshold: reviewThreshold, model }),
     ),
   latestAutoLabel: (projectId: number) => request<Job>(`/projects/${projectId}/auto-label/latest`),
   getJob: (jobId: number) => request<Job>(`/jobs/${jobId}`),
@@ -86,8 +86,10 @@ export const api = {
   importModelClasses: (projectId: number) =>
     request<LabelClass[]>(`/projects/${projectId}/classes/from-model`, { method: "POST" }),
   modelInfo: () => request<ModelInfo>("/model/info"),
-  suggest: (imageId: number, threshold = 0.1) =>
-    request<SuggestResult>(`/images/${imageId}/suggest?threshold=${threshold}`, { method: "POST" }),
+  suggest: (imageId: number, threshold = 0.1, model = "auto") =>
+    request<SuggestResult>(`/images/${imageId}/suggest?threshold=${threshold}&model=${model}`, {
+      method: "POST",
+    }),
   deleteClass: (projectId: number, classId: number) =>
     request<void>(`/projects/${projectId}/classes/${classId}`, { method: "DELETE" }),
 

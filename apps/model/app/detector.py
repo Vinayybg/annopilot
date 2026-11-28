@@ -19,14 +19,24 @@ class Detection:
 
 
 class Detector(Protocol):
+    """`class_index` of a detection indexes `labels` when given, else `class_names`."""
+
     name: str
     class_names: list[str]
+    open_vocab: bool
 
-    def predict(self, image: Image.Image, threshold: float) -> list[Detection]: ...
+    def predict(
+        self, image: Image.Image, threshold: float, labels: list[str] | None = None
+    ) -> list[Detection]: ...
 
 
 class RFDetrDetector:
-    """RF-DETR checkpoint trained by scripts/ (Apache-2.0 `rfdetr` package)."""
+    """RF-DETR checkpoint trained by scripts/ (Apache-2.0 `rfdetr` package).
+
+    A specialist: it only knows the classes it was trained on, so `labels` is ignored.
+    """
+
+    open_vocab = False
 
     def __init__(self, checkpoint: str, class_names: list[str], device: str = "cpu") -> None:
         # Imported here so tests and tools that never load a model stay lightweight.
@@ -37,7 +47,9 @@ class RFDetrDetector:
         self.name = f"rf-detr-small ({checkpoint.rsplit('/', 1)[-1]})"
         self.class_names = class_names
 
-    def predict(self, image: Image.Image, threshold: float) -> list[Detection]:
+    def predict(
+        self, image: Image.Image, threshold: float, labels: list[str] | None = None
+    ) -> list[Detection]:
         det = self._model.predict(image.convert("RGB"), threshold=threshold)
         out: list[Detection] = []
         for (x1, y1, x2, y2), conf, cid in zip(det.xyxy, det.confidence, det.class_id, strict=True):
@@ -47,5 +59,74 @@ class RFDetrDetector:
             out.append(
                 Detection(cid, float(conf), float(x1), float(y1), float(x2 - x1), float(y2 - y1))
             )
+        out.sort(key=lambda d: -d.score)
+        return out
+
+
+def post_process(processor, outputs, threshold, target_sizes, labels):
+    """Turn raw OWLv2 outputs into boxes. `transformers` renamed this method between releases,
+    so try the known spellings (processor, its image processor, then the grounded variant)."""
+    image_processor = getattr(processor, "image_processor", None)
+    for owner in (processor, image_processor):
+        fn = getattr(owner, "post_process_object_detection", None)
+        if fn is not None:
+            return fn(outputs, threshold=threshold, target_sizes=target_sizes)[0]
+    fn = getattr(processor, "post_process_grounded_object_detection", None)
+    if fn is None:
+        raise RuntimeError("This transformers version has no OWLv2 post-processing method")
+    return fn(outputs, threshold=threshold, target_sizes=target_sizes, text_labels=[labels])[0]
+
+
+class OwlV2Detector:
+    """Open-vocabulary detector (OWLv2, Apache-2.0, via `transformers`).
+
+    Text prompts are built from the label names the caller passes, so it works for any image
+    domain and any label set without training. Scores are on a different scale than a trained
+    detector's (usually 0.1-0.5), which is why the API calibrates per model.
+    """
+
+    open_vocab = True
+
+    def __init__(self, model_id: str, device: str = "cpu") -> None:
+        import torch
+        from transformers import Owlv2ForObjectDetection, Owlv2Processor
+
+        self._torch = torch
+        self._device = device
+        self._processor = Owlv2Processor.from_pretrained(model_id)
+        self._model = Owlv2ForObjectDetection.from_pretrained(model_id).to(device).eval()
+        self.name = model_id.rsplit("/", 1)[-1]
+        self.class_names: list[str] = []  # defined per request by the labels
+
+    @staticmethod
+    def prompt(label: str) -> str:
+        return f"a photo of a {label.replace('_', ' ').strip()}"
+
+    def predict(
+        self, image: Image.Image, threshold: float, labels: list[str] | None = None
+    ) -> list[Detection]:
+        if not labels:
+            return []
+        torch = self._torch
+        image = image.convert("RGB")
+        inputs = self._processor(
+            text=[[self.prompt(label) for label in labels]], images=image, return_tensors="pt"
+        ).to(self._device)
+        with torch.no_grad():
+            outputs = self._model(**inputs)
+        # OWLv2 pads the image to a square (bottom/right), so boxes come back in that frame.
+        side = max(image.size)
+        res = post_process(
+            self._processor, outputs, threshold, torch.tensor([[side, side]]), labels
+        )
+        out: list[Detection] = []
+        for box, score, cid in zip(res["boxes"], res["scores"], res["labels"], strict=True):
+            cid = labels.index(cid) if isinstance(cid, str) else int(cid)
+            x1, y1, x2, y2 = (float(v) for v in box)
+            x1, y1 = max(0.0, x1), max(0.0, y1)
+            x2, y2 = min(float(image.width), x2), min(float(image.height), y2)
+            if x2 - x1 < 1 or y2 - y1 < 1:
+                continue
+            out.append(Detection(cid, float(score), x1, y1, x2 - x1, y2 - y1))
         out.sort(key=lambda d: -d.score)
         return out

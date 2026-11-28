@@ -2,11 +2,13 @@
 
 Everything else in this repository (backend, frontend, conformal labeling, evaluation code, study tooling) was written for this project. This file lists every external component that is used, with its role and license. Entries marked **verify** must be checked against the primary source before the report is submitted.
 
-## Model
+## Models
 
 | Component | Role | License | Source |
 |---|---|---|---|
 | RF-DETR (Small) | Pretrained detector, fine-tuned by me on TACO | Apache-2.0 for the Nano to Large sizes (**verify** for the Small checkpoint) | https://github.com/roboflow/rf-detr |
+
+| OWLv2 (`google/owlv2-base-patch16-ensemble`) | Pretrained open-vocabulary detector, used zero-shot with the project's label names as text prompts; loaded through Hugging Face `transformers` and run in the model service (no hosted API) | Apache-2.0 (**verify** on the model card) | https://huggingface.co/google/owlv2-base-patch16-ensemble |
 
 The fine-tuned weights are derived from the RF-DETR Small pretrained checkpoint and the TACO training images and annotations.
 
@@ -21,7 +23,7 @@ The 60 TACO categories are merged into 9 classes by `scripts/prepare_taco.py`.
 ## Libraries
 
 Backend: FastAPI, Pydantic, Uvicorn, SQLAlchemy, Alembic, psycopg, Pillow, httpx, python-multipart.
-Model service: PyTorch (CPU), torchvision, NumPy, OpenCV and supervision (pulled in by RF-DETR).
+Model service: PyTorch (CPU), torchvision, Hugging Face transformers, NumPy, OpenCV and supervision (pulled in by RF-DETR).
 Frontend: React, React Router, Konva, react-konva, Vite, TypeScript, Vitest.
 Infrastructure: PostgreSQL, Redis, nginx, Docker.
 Development: pytest, ruff.
@@ -34,6 +36,7 @@ Exact versions are pinned in `apps/api/pyproject.toml`, `apps/model/pyproject.to
 - Benjamini, Y., Hochberg, Y. (1995). Controlling the false discovery rate. *Journal of the Royal Statistical Society B*, 57(1), 289-300.
 - Lin, T.-Y. et al. (2014). Microsoft COCO: Common Objects in Context. *ECCV.* (AP metric and COCO format)
 - Proença, P. F., Simões, P. (2020). TACO: Trash Annotations in Context for Litter Detection. arXiv:2003.06975.
+- Minderer, M., Gritsenko, A., Houlsby, N. (2023). Scaling Open-Vocabulary Object Detection. *NeurIPS.* (OWLv2) (**verify** the exact citation)
 - RF-DETR paper and repository: see the link above (**verify** the exact citation before submission).
 
-The evaluation code in `apps/api/app/detection_metrics.py` is my own implementation of COCO-style AP; it was checked against `pycocotools` on random data in the tests, but `pycocotools` is not a dependency.
+The evaluation code in `apps/api/app/detection_metrics.py` is my own implementation of COCO-style AP; it was compared once with `pycocotools` on random data during development (not part of the test suite), and `pycocotools` is not a dependency.

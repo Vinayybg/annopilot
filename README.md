@@ -1,14 +1,18 @@
 # AnnoPilot
 
-AI-assisted image annotation for object detection. Upload images, let a detector suggest boxes, correct them, and export a standard COCO dataset. The app also measures how well the assistance works: detection quality (mAP, IoU), how often auto-accepted boxes are wrong, and how much annotation time it saves.
+General-purpose, AI-assisted image annotation for object detection. Upload any kind of image, define your own labels, let a model suggest boxes, correct them, and export a standard COCO dataset. The app also measures how well the assistance works: detection quality (mAP, IoU), how often auto-accepted boxes are wrong, and how much annotation time it saves.
 
 Built for the SRH University Heidelberg *AI Vision* course. Everything in this repository was written for the project; third-party models, libraries and datasets are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## What it does
 
-- **Projects, classes and images.** Upload images (duplicates are detected, EXIF rotation is handled), define label classes, draw bounding boxes in a browser editor with keyboard shortcuts.
-- **Model suggestions.** A detector (RF-DETR Small, fine-tuned on the TACO litter dataset) proposes boxes. You accept, correct or reject each one. Overlapping suggestions for the same object are merged into one.
-- **Auto-label with error control.** You choose a target error rate (for example 5%). The app labels confident boxes automatically, sends medium-confidence boxes to a review queue and leaves the rest to you. The confident set is chosen with conformal prediction and the Benjamini-Hochberg procedure, using a calibration set with known labels (see below).
+- **Projects, labels and images.** Upload images of any domain (duplicates are detected, EXIF rotation is handled). Every project has its own label set that you define; no label is hard-coded. Draw bounding boxes in a browser editor with keyboard shortcuts.
+- **Model suggestions for any labels.** Two models are built in, and the app picks one for you or you choose in a drop-down:
+  - *Open-vocabulary detector* (OWLv2, used zero-shot): your label names are the text prompts, so it works on new image types and new classes without training.
+  - *Trained specialist* (RF-DETR Small, fine-tuned on the TACO litter dataset): more accurate on litter, but it only knows its nine litter classes.
+  
+  In **Auto** mode the specialist is used only when it knows every label of the project; otherwise the open-vocabulary model is used. You accept, correct or reject each suggestion. Overlapping suggestions for the same object are merged into one.
+- **Auto-label with error control.** You choose a target error rate (for example 5%). The app labels confident boxes automatically, sends medium-confidence boxes to a review queue and leaves the rest to you. The confident set is chosen with conformal prediction and the Benjamini-Hochberg procedure, using a calibration set with known labels (see below). Calibration is done separately for each model and label set, because the models score on different scales.
 - **Audit.** A random sample of auto-accepted boxes is checked by hand. The app reports the observed error with a 95% confidence interval and compares it with the target.
 - **Effort meter.** Every action is logged. The app estimates the time saved compared with drawing every box by hand and says which numbers are measured and which are still assumed.
 - **Export.** COCO JSON plus images in a zip, with a quality certificate (counts per class, auto-accepted share, audit result). Compact and annotations-only variants are available.
@@ -28,19 +32,21 @@ Open <http://localhost:8080>. The API health check is at <http://localhost:8080/
 
 ### Model weights
 
-The fine-tuned weights (127 MB) are not stored in Git. Pick one:
+**Open-vocabulary model (OWLv2).** Downloaded from Hugging Face the first time it is used (about 600 MB) and kept in a cache volume. The first suggestion after a fresh start therefore takes a few minutes; later ones take about 7 seconds per image on a laptop CPU. Set `OPENVOCAB_MODEL` to another Hugging Face id to change the model, or to an empty value to switch it off.
 
-- **Automatic:** set `MODEL_CHECKPOINT_URL` (and optionally `MODEL_CHECKPOINT_SHA256`) before `docker compose up`. The model service downloads the file once into a cache volume and checks the hash.
+**Specialist (RF-DETR).** The fine-tuned weights (127 MB) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:
+
+- **Other location:** set `MODEL_CHECKPOINT_URL` (and `MODEL_CHECKPOINT_SHA256`) before `docker compose up`.
 - **Manual:** put the file at `data/spike/checkpoint_best_total.pth`.
 
-Without weights everything except the suggestions still works; the model service then answers "No model loaded".
+Without a network connection and without cached weights everything except the suggestions still works; the model service then reports that no model is loaded.
 
 ## Using the app
 
-1. Create a project and open it. Add the classes you need, or click **Add the model's classes**.
+1. Create a project and open it. Type the labels you need (any words, for example `bottle`, `red car`, `crack`). The button **Add the specialist's litter classes** is optional.
 2. Upload images (drag and drop).
 3. Open an image. Drag to draw a box. Press **1 to 9** to set the class, **A / D** for the previous / next image.
-4. Click **Suggest boxes** to get suggestions, or use **Run auto-label** on the project page for the whole project. In the editor, **Enter** accepts a suggestion, **Delete** rejects it, **N** jumps to the next image with unchecked suggestions.
+4. Choose a model (or leave **Auto**) and click **Suggest boxes** to get suggestions, or use **Run auto-label** on the project page for the whole project. In the editor, **Enter** accepts a suggestion, **Delete** rejects it, **N** jumps to the next image with unchecked suggestions.
 5. Open the audit panel to check a sample of auto-accepted boxes, then use **Export**.
 
 ## Reproduce the evaluation
@@ -55,14 +61,17 @@ python scripts/import_coco.py --project 2 --coco data/taco/taco_groups.json \
     --images data/taco/images --split calib --split test
 
 # 2. Detection quality, conformal labeling, 300 random re-splits
+#    (trained specialist; then the open-vocabulary model, zero-shot, with the project's
+#     label names as prompts)
 docker compose exec api python -m app.evaluate --project 2
+docker compose exec api python -m app.evaluate --project 2 --model open-vocab
 
 # 3. User study: create the projects, let participants work, then analyse
 docker compose exec api python -m app.study setup --source 2 --participants 4
 docker compose exec api python -m app.study analyze
 ```
 
-Reports are written to `reports/` (`conformal_project2.md`, `study_results.md`).
+Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_openvocab.md`, `study_results.md`).
 
 ### Results so far
 
@@ -76,7 +85,7 @@ Measured on 300 test images of TACO (896 objects) that were not used for trainin
 
 Conformal labeling over 300 random calibration/test re-splits: the mean achieved error stays at or below the target (9.0% at a 10% target, 3.5% at 5%), but only a small share of objects can be auto-accepted at those levels (about 8% at 10%). The guarantee holds on average, not for every single run. The full tables and per-class results are in [`reports/conformal_project2.md`](reports/conformal_project2.md). The measured time saving comes from the user study and is reported in `reports/study_results.md`.
 
-My own implementation of COCO AP gives the same values as `pycocotools` on random data (tested in `apps/api/tests/test_detection_metrics.py`).
+The COCO-style AP is my own implementation (`apps/api/app/detection_metrics.py`, unit-tested on hand-made cases). It was compared once with `pycocotools` on random data during development; that comparison is not part of the test suite.
 
 ## How it works
 
@@ -85,11 +94,13 @@ browser (React + TypeScript, Konva)
    |  /api
 nginx ---- FastAPI backend ---- PostgreSQL (projects, images, annotations, event log)
               |
-              +---- model service (RF-DETR Small, CPU) : POST /predict
+              +---- model service (CPU) : POST /predict?model=...&labels=...
+                       |-- OWLv2, open-vocabulary (labels = text prompts)
+                       +-- RF-DETR Small, trained specialist
 ```
 
 - **Backend** (`apps/api`): FastAPI, SQLAlchemy 2, Alembic migrations. Every annotation change is appended to an event log; the effort meter, the audit and the user study read it.
-- **Model service** (`apps/model`): wraps the detector behind a small HTTP API, so the model can be swapped without touching the backend.
+- **Model service** (`apps/model`): wraps the detectors behind a small HTTP API, so models can be swapped without touching the backend. The API chooses the model per request (`apps/api/app/model_choice.py`) and caches predictions per image, model and label set.
 - **Frontend** (`apps/web`): React 18, TypeScript, Vite, react-konva.
 
 **Conformal labeling in short.** On a calibration set with known labels, each prediction is marked correct (same class, IoU >= 0.5 with a reference box) or wrong. For a new prediction with score *s*, the number of wrong calibration predictions that scored at least as high, divided by the number of calibration predictions, gives a p-value: a small p-value means a wrong prediction would rarely score this high. Predictions whose p-values pass the Benjamini-Hochberg procedure at level alpha are auto-accepted. On average, at most a fraction alpha of the accepted boxes are wrong. The code is in `apps/api/app/conformal.py`.
@@ -120,7 +131,8 @@ Tests also run in GitHub Actions on every push: ruff, API tests, web tests, web 
 
 ## Limitations
 
-- The detector is a small model trained on a small dataset (TACO has 1,500 images); `other` and `cigarette` are weak classes.
+- The specialist is a small model trained on a small dataset (TACO has 1,500 images); `other` and `cigarette` are weak classes, and it only knows litter.
+- The open-vocabulary model needs no training but is slower (about 7 s per image on a CPU) and weaker on vague or abstract label names; its quality depends on how well the label name describes the object.
 - Only bounding boxes are used in the editor and in the evaluation.
 - Conformal guarantees assume the calibration images look like the images you label. If your images differ from the calibration set, the real error can be higher; use the audit.
 - Time-saving numbers come from a small user study (four people) and should be read as descriptive, not as a significance test.

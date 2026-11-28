@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 from app import geometry, prediction_cache
 from app.conformal import suppress_overlaps
 from app.db import get_db
+from app.model_choice import ModelChoiceError, choose
 from app.model_client import ModelClient, ModelInfo, ModelUnavailable, get_model_client
 from app.models import Annotation, Image, LabelClass, Project
 from app.routers.annotations import _log, serialize
-from app.schemas import ClassOut, ModelInfoOut, SuggestResult
+from app.schemas import ClassOut, ModelEntryOut, ModelInfoOut, SuggestResult
 from app.storage import Storage, get_storage
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -27,7 +28,10 @@ COLORS = [
 
 def _info_out(info: ModelInfo) -> ModelInfoOut:
     return ModelInfoOut(
-        loaded=info.loaded, model_name=info.model_name, class_names=info.class_names
+        loaded=info.loaded,
+        model_name=info.model_name,
+        class_names=info.class_names,
+        models=[ModelEntryOut(id=m.id, name=m.name, open_vocab=m.open_vocab) for m in info.models],
     )
 
 
@@ -70,6 +74,7 @@ def suggest(
     storage: StorageDep,
     model: ModelDep,
     threshold: Annotated[float, Query(ge=0.0, le=1.0)] = 0.1,
+    model_choice: Annotated[str, Query(alias="model")] = "auto",
 ) -> SuggestResult:
     """Run the detector and store its boxes as `proposed` annotations.
 
@@ -79,18 +84,31 @@ def suggest(
     image = db.get(Image, image_id)
     if image is None:
         raise HTTPException(404, "Image not found")
-    info = model.info()
-    if not info.loaded or not info.model_name:
-        raise HTTPException(503, "No model is available")
-    model_name = info.model_name
+    labels = [
+        c.name
+        for c in db.scalars(
+            select(LabelClass)
+            .where(LabelClass.project_id == image.project_id)
+            .order_by(LabelClass.position, LabelClass.id)
+        )
+    ]
+    try:
+        choice = choose(model.info(), model_choice, labels)
+    except ModelChoiceError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    model_name = choice.name
     try:
         if threshold < prediction_cache.CACHE_THRESHOLD:
             path = storage.image_path(image.project_id, image.sha256, image.ext)
-            _, preds = model.predict(image.filename, path.read_bytes(), threshold)
+            _, preds = model.predict(
+                image.filename, path.read_bytes(), threshold, choice.model_id, choice.labels
+            )
         else:
             preds = [
                 p
-                for p in prediction_cache.get_predictions(db, model, storage, image, model_name)
+                for p in prediction_cache.get_predictions(
+                    db, model, storage, image, choice.cache_key, choice.model_id, choice.labels
+                )
                 if p.score >= threshold
             ]
     except ModelUnavailable as exc:

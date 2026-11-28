@@ -52,7 +52,7 @@ class FakeModel:
     def info(self):
         return ModelInfo(True, self.name, ["bottle"])
 
-    def predict(self, filename, data, threshold):
+    def predict(self, filename, data, threshold, model=None, labels=None):
         self.calls += 1
         return self.name, [GOOD, BAD]
 

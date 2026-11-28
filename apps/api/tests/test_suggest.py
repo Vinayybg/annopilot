@@ -4,7 +4,7 @@ import pytest
 from PIL import Image
 
 from app.main import app
-from app.model_client import ModelInfo, ModelUnavailable, Prediction, get_model_client
+from app.model_client import ModelEntry, ModelInfo, ModelUnavailable, Prediction, get_model_client
 
 
 def setup_image(client, name="p", w=200, h=100):
@@ -29,8 +29,8 @@ class FakeModel:
     def info(self):
         return self._info
 
-    def predict(self, filename, data, threshold):
-        self.calls.append((filename, len(data), threshold))
+    def predict(self, filename, data, threshold, model=None, labels=None):
+        self.calls.append((filename, len(data), threshold, model, labels))
         if self.error:
             raise ModelUnavailable(self.error)
         return self.name, self.preds
@@ -143,6 +143,7 @@ def test_model_info_endpoint(client, use_model):
         "loaded": True,
         "model_name": "fake-model",
         "class_names": ["bottle", "can_metal"],
+        "models": [],
     }
 
 
@@ -154,3 +155,52 @@ def test_second_suggest_uses_the_cache_not_the_model(client, use_model):
     assert len(fake.calls) == 1
     rows = client.get(f"/api/images/{iid}/annotations").json()
     assert len(rows) == 1  # re-suggest replaced the proposal rather than adding another
+
+
+def two_models(name="owl"):
+    return ModelInfo(
+        True,
+        "spec",
+        ["bottle", "can_metal"],
+        [ModelEntry("specialist", "spec", False), ModelEntry("open-vocab", name, True)],
+    )
+
+
+def test_auto_picks_the_specialist_when_it_knows_every_label(client, use_model):
+    _, _, iid = setup_image(client)  # the project only has "bottle"
+    fake = use_model(FakeModel([Prediction("bottle", 0.9, 10, 10, 20, 20)], info=two_models()))
+    r = client.post(f"/api/images/{iid}/suggest")
+    assert r.json()["model_name"] == "spec"
+    assert fake.calls[0][3:] == ("specialist", None)
+
+
+def test_auto_uses_open_vocab_with_the_project_labels_as_prompts(client, use_model):
+    pid, _, iid = setup_image(client)
+    client.post(f"/api/projects/{pid}/classes", json={"name": "red car"})  # unknown to specialist
+    fake = use_model(FakeModel([Prediction("red car", 0.4, 10, 10, 20, 20)], info=two_models()))
+    r = client.post(f"/api/images/{iid}/suggest")
+    body = r.json()
+    assert body["model_name"] == "owl" and len(body["created"]) == 1
+    assert fake.calls[0][3:] == ("open-vocab", ["bottle", "red car"])
+
+
+def test_open_vocab_cache_is_keyed_by_the_label_set(client, use_model):
+    pid, _, iid = setup_image(client)
+    fake = use_model(FakeModel([Prediction("bottle", 0.9, 10, 10, 20, 20)], info=two_models()))
+    client.post(f"/api/images/{iid}/suggest?model=open-vocab")
+    client.post(f"/api/images/{iid}/suggest?model=open-vocab")
+    assert len(fake.calls) == 1  # same labels: cached
+    client.post(f"/api/projects/{pid}/classes", json={"name": "cap"})
+    client.post(f"/api/images/{iid}/suggest?model=open-vocab")
+    assert len(fake.calls) == 2  # new label set: asked again
+
+
+def test_open_vocab_without_labels_is_503(client, use_model):
+    pid = client.post("/api/projects", json={"name": "empty"}).json()["id"]
+    buf = io.BytesIO()
+    Image.new("RGB", (50, 50)).save(buf, "PNG")
+    iid = client.post(
+        f"/api/projects/{pid}/images", files=[("files", ("a.png", buf.getvalue(), "image/png"))]
+    ).json()["uploaded"][0]["id"]
+    use_model(FakeModel(info=two_models()))
+    assert client.post(f"/api/images/{iid}/suggest?model=open-vocab").status_code == 503
