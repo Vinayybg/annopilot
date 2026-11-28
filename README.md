@@ -66,12 +66,25 @@ python scripts/import_coco.py --project 2 --coco data/taco/taco_groups.json \
 docker compose exec api python -m app.evaluate --project 2
 docker compose exec api python -m app.evaluate --project 2 --model open-vocab
 
-# 3. User study: create the projects, let participants work, then analyse
+# 3. Paired comparison of the two models on the same images (95% interval, resampling whole images)
+docker compose exec api python -m app.compare_models --project 2 \
+    --a /reports/pred_cache_project2.json --b /reports/pred_cache_project2_openvocab.json \
+    --name-a specialist --name-b open-vocabulary
+
+# 4. Second domain (Open Images V7, six classes the specialist does not know):
+#    build the subset (needs data/oi_meta and the images CSV, see the script header),
+#    import it into a new project, evaluate zero-shot
+python scripts/prepare_oi.py
+python scripts/import_coco.py --project 13 --coco data/oi/oi_subset.json \
+    --images data/oi/images --split calib --split test
+docker compose exec api python -m app.evaluate --project 13 --model open-vocab
+
+# 5. User study: create the projects, let participants work, then analyse
 docker compose exec api python -m app.study setup --source 2 --participants 4
 docker compose exec api python -m app.study analyze
 ```
 
-Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_openvocab.md`, `study_results.md`).
+Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_openvocab.md`, `conformal_project13_openvocab.md`, `study_results.md`).
 
 ### Results so far
 
@@ -84,6 +97,10 @@ Measured on 300 test images of TACO (896 objects) that were not used for trainin
 | Mean IoU of matched boxes (score >= 0.3) | 0.884 |
 
 Conformal labeling over 300 random calibration/test re-splits: the mean achieved error stays at or below the target (9.0% at a 10% target, 3.5% at 5%), but only a small share of objects can be auto-accepted at those levels (about 8% at 10%). The guarantee holds on average, not for every single run. The full tables and per-class results are in [`reports/conformal_project2.md`](reports/conformal_project2.md). The measured time saving comes from the user study and is reported in `reports/study_results.md`.
+
+Open-vocabulary model (OWLv2), zero-shot, same TACO test images: mAP@[.5:.95] 0.171 (95% interval 0.153 to 0.204). The trained specialist is better by 0.128 mAP (paired 95% interval +0.098 to +0.164, significant). OWLv2 is weak on vague litter classes (other, plastic_misc, cigarette) and at its best on concrete objects such as bottles.
+
+Second domain, Open Images V7 (6 classes the specialist does not know; 80 test images, 93 objects, images chosen to contain the classes): OWLv2 zero-shot reaches mAP@[.5:.95] 0.776, AP50 0.938 and finds the right class for 96.8% of the objects. Conformal labeling at a 10% target gives 9.8% mean error over 300 re-splits with 78.5% of objects auto-accepted. This is a small test set; training-data overlap between OWLv2 and Open Images was not checked. Images are CC BY 2.0, annotations CC BY 4.0; attribution per image is in `data/oi/attribution.csv`. Reports: `reports/conformal_project13_openvocab.md`, `reports/compare_project2_specialist_vs_open-vocabulary.md`.
 
 The COCO-style AP is my own implementation (`apps/api/app/detection_metrics.py`, unit-tested on hand-made cases). It was compared once with `pycocotools` on random data during development; that comparison is not part of the test suite.
 
