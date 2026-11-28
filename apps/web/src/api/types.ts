@@ -68,7 +68,7 @@ export interface SuggestResult {
 }
 
 export interface ModelEntry {
-  id: "specialist" | "open-vocab";
+  id: "specialist" | "generalist" | "open-vocab";
   name: string;
   open_vocab: boolean;
 }

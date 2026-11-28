@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument(
         "--model",
         default="specialist",
-        choices=["specialist", "open-vocab"],
+        choices=["specialist", "generalist", "open-vocab"],
         help="open-vocab: zero-shot, the project's label names are the text prompts",
     )
     ap.add_argument("--out", type=Path, default=Path("/reports"))

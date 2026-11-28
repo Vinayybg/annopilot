@@ -51,6 +51,7 @@ def png(w=64, h=32, exif_orientation=None):
 @pytest.fixture(autouse=True)
 def no_openvocab_by_default(monkeypatch):
     monkeypatch.setenv("OPENVOCAB_MODEL", "")  # tests never download a model
+    monkeypatch.setenv("GENERALIST_MODEL", "")
 
 
 @pytest.fixture

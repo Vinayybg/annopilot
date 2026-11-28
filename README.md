@@ -9,7 +9,7 @@ Built for the SRH University Heidelberg *AI Vision* course. Everything in this r
 - **Projects, labels and images.** Upload images of any domain (duplicates are detected, EXIF rotation is handled). Every project has its own label set that you define; no label is hard-coded. Draw bounding boxes in a browser editor with keyboard shortcuts.
 - **Model suggestions for any labels.** Two models are built in, and the app picks one for you or you choose in a drop-down:
   - *Open-vocabulary detector* (OWLv2, used zero-shot): your label names are the text prompts, so it works on new image types and new classes without training.
-  - *Trained specialist* (RF-DETR Small, fine-tuned on the TACO litter dataset): more accurate on litter, but it only knows its nine litter classes.
+  - *Trained specialist* (RF-DETR Large, fine-tuned on the TACO litter dataset; the earlier Small model is still available): more accurate on litter, but it only knows its nine litter classes.
   
   In **Auto** mode the specialist is used only when it knows every label of the project; otherwise the open-vocabulary model is used. You accept, correct or reject each suggestion. Overlapping suggestions for the same object are merged into one.
 - **Auto-label with error control.** You choose a target error rate (for example 5%). The app labels confident boxes automatically, sends medium-confidence boxes to a review queue and leaves the rest to you. The confident set is chosen with conformal prediction and the Benjamini-Hochberg procedure, using a calibration set with known labels (see below). Calibration is done separately for each model and label set, because the models score on different scales.
@@ -34,10 +34,11 @@ Open <http://localhost:8080>. The API health check is at <http://localhost:8080/
 
 **Open-vocabulary model (OWLv2).** Downloaded from Hugging Face the first time it is used (about 600 MB) and kept in a cache volume. The first suggestion after a fresh start therefore takes a few minutes; later ones take about 7 seconds per image on a laptop CPU. Set `OPENVOCAB_MODEL` to another Hugging Face id to change the model, or to an empty value to switch it off.
 
-**Specialist (RF-DETR).** The fine-tuned weights (127 MB) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:
+**Specialist (RF-DETR).** The fine-tuned weights (135 MB, RF-DETR Large) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:
 
 - **Other location:** set `MODEL_CHECKPOINT_URL` (and `MODEL_CHECKPOINT_SHA256`) before `docker compose up`.
-- **Manual:** put the file at `data/spike/checkpoint_best_total.pth`.
+- **Manual:** put the file at `data/spike/large/checkpoint_best_total.pth`.
+- **Lighter model:** the earlier RF-DETR Small weights (127 MB, `Vinayybg/annopilot-rfdetr-small-taco`) are faster but 0.04 mAP lower; point `MODEL_CHECKPOINT_URL` and `MODEL_CHECKPOINT_SHA256` at them.
 
 Without a network connection and without cached weights everything except the suggestions still works; the model service then reports that no model is loaded.
 
@@ -92,11 +93,13 @@ Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_
 
 Measured on 300 test images of TACO (896 objects) that were not used for training or calibration:
 
-| Measure | Value |
-|---|---|
-| mAP@[.5:.95] | 0.299 |
-| AP50 / AP75 | 0.392 / 0.320 |
-| Mean IoU of matched boxes (score >= 0.3) | 0.884 |
+| Measure | RF-DETR Small | RF-DETR Large (default) |
+|---|---|---|
+| mAP@[.5:.95] | 0.299 | 0.342 |
+| AP50 / AP75 | 0.392 / 0.320 | 0.445 / 0.358 |
+| Mean IoU of matched boxes (score >= 0.3) | 0.884 | 0.882 |
+
+Paired difference Large minus Small: +0.042 mAP (95% interval 0.019 to 0.064). The Large numbers come from `docker compose exec api python -m app.evaluate --project 2 --out /reports/large` with the Large weights; reports are in `reports/large/`. The conformal tables and the user study below were measured with the Small model.
 
 Conformal labeling over 300 random calibration/test re-splits: the mean achieved error stays at or below the target (9.0% at a 10% target, 3.5% at 5%), but only a small share of objects can be auto-accepted at those levels (about 8% at 10%). The guarantee holds on average, not for every single run. The full tables and per-class results are in [`reports/conformal_project2.md`](reports/conformal_project2.md). The measured time saving comes from the user study and is reported in `reports/study_results.md`.
 
@@ -115,7 +118,7 @@ nginx ---- FastAPI backend ---- PostgreSQL (projects, images, annotations, event
               |
               +---- model service (CPU) : POST /predict?model=...&labels=...
                        |-- OWLv2, open-vocabulary (labels = text prompts)
-                       +-- RF-DETR Small, trained specialist
+                       +-- RF-DETR Large, trained specialist (Small as a lighter alternative)
 ```
 
 - **Backend** (`apps/api`): FastAPI, SQLAlchemy 2, Alembic migrations. Every annotation change is appended to an event log; the effort meter, the audit and the user study read it.
@@ -150,7 +153,7 @@ Tests also run in GitHub Actions on every push: ruff, API tests, web tests, web 
 
 ## Limitations
 
-- The specialist is a small model trained on a small dataset (TACO has 1,500 images); `other` and `cigarette` are weak classes, and it only knows litter.
+- The specialist is trained on a small dataset (TACO has 1,500 images); `other` and `cigarette` are weak classes, and it only knows litter.
 - The open-vocabulary model needs no training but is slower (about 7 s per image on a CPU) and weaker on vague or abstract label names; its quality depends on how well the label name describes the object.
 - Only bounding boxes are used in the editor and in the evaluation.
 - Conformal guarantees assume the calibration images look like the images you label. If your images differ from the calibration set, the real error can be higher; use the audit.

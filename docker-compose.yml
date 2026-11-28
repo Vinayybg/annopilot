@@ -26,9 +26,9 @@ services:
       context: .
       dockerfile: docker/model.Dockerfile
     environment:
-      MODEL_CHECKPOINT: ${MODEL_CHECKPOINT:-/models/checkpoint_best_total.pth}
-      MODEL_CHECKPOINT_URL: ${MODEL_CHECKPOINT_URL:-https://huggingface.co/Vinayybg/annopilot-rfdetr-small-taco/resolve/main/checkpoint_best_total.pth}
-      MODEL_CHECKPOINT_SHA256: ${MODEL_CHECKPOINT_SHA256:-1082d5cc68c4597354bb4b96dcb85eaa5b0a3aad0c720b484578f6e55e83df0c}
+      MODEL_CHECKPOINT: ${MODEL_CHECKPOINT:-/models/large/checkpoint_best_total.pth}
+      MODEL_CHECKPOINT_URL: ${MODEL_CHECKPOINT_URL:-https://huggingface.co/Vinayybg/annopilot-rfdetr-large-taco/resolve/main/checkpoint_best_total.pth}
+      MODEL_CHECKPOINT_SHA256: ${MODEL_CHECKPOINT_SHA256:-ab4109223b3bba0dbc82db4137b305504bbd3a2c400dd3cc1a06a2b65b4b64bb}
       OPENVOCAB_MODEL: ${OPENVOCAB_MODEL:-google/owlv2-base-patch16-ensemble}
     volumes:
       - ./data/spike:/models:ro

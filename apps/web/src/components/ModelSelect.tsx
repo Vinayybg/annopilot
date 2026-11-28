@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { ModelInfo } from "../api/types";
 
-export type ModelChoice = "auto" | "specialist" | "open-vocab";
+export type ModelChoice = "auto" | "specialist" | "generalist" | "open-vocab";
 
 const KEY = "annopilot.model";
 
 export function loadChoice(): ModelChoice {
   try {
     const v = window.localStorage.getItem(KEY);
-    if (v === "auto" || v === "specialist" || v === "open-vocab") return v;
+    if (v === "auto" || v === "specialist" || v === "generalist" || v === "open-vocab") return v;
   } catch {
     /* storage can be unavailable; the default is fine */
   }
@@ -25,9 +25,9 @@ export function saveChoice(v: ModelChoice) {
 }
 
 export function optionLabel(id: string, name: string): string {
-  return id === "open-vocab"
-    ? `Any labels (open-vocabulary, ${name})`
-    : `Trained specialist (${name})`;
+  if (id === "open-vocab") return `Any labels, slower (open-vocabulary, ${name})`;
+  if (id === "generalist") return `Everyday objects, fast (${name})`;
+  return `Trained specialist (${name})`;
 }
 
 /** Lets the user choose which detector makes suggestions. "Auto" picks the specialist only

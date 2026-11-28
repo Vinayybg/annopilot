@@ -31,6 +31,7 @@ describe("model choice", () => {
 
   it("labels the two kinds of model for the user", () => {
     expect(optionLabel("open-vocab", "owlv2")).toContain("Any labels");
+    expect(optionLabel("generalist", "rf-detr-medium")).toContain("fast");
     expect(optionLabel("specialist", "rf-detr")).toContain("specialist");
   });
 });

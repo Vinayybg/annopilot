@@ -6,11 +6,11 @@ Everything else in this repository (backend, frontend, conformal labeling, evalu
 
 | Component | Role | License | Source |
 |---|---|---|---|
-| RF-DETR (Small) | Pretrained detector, fine-tuned by me on TACO | Apache-2.0 for the Nano to Large sizes (**verify** for the Small checkpoint) | https://github.com/roboflow/rf-detr |
+| RF-DETR (Large; Small and Medium also trained) | Pretrained detector, fine-tuned by me on TACO | Apache-2.0 for the Nano to Large sizes (**verify** for the checkpoints) | https://github.com/roboflow/rf-detr |
 
 | OWLv2 (`google/owlv2-base-patch16-ensemble`) | Pretrained open-vocabulary detector, used zero-shot with the project's label names as text prompts; loaded through Hugging Face `transformers` and run in the model service (no hosted API) | Apache-2.0 (**verify** on the model card) | https://huggingface.co/google/owlv2-base-patch16-ensemble |
 
-The fine-tuned weights are derived from the RF-DETR Small pretrained checkpoint and the TACO training images and annotations.
+The fine-tuned weights are derived from the RF-DETR Large pretrained checkpoint (and, for the earlier lighter model, the Small checkpoint) and the TACO training images and annotations.
 
 ## Dataset
 

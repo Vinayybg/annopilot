@@ -170,7 +170,7 @@ class AutoLabelRequest(BaseModel):
     alpha: float = Field(default=0.05, ge=0.01, le=0.5)
     review_threshold: float = Field(default=0.3, ge=0.0, le=1.0)
     calib_split: str = Field(default="calib", max_length=20)
-    model: str = Field(default="auto", pattern="^(auto|specialist|open-vocab)$")
+    model: str = Field(default="auto", pattern="^(auto|specialist|generalist|open-vocab)$")
 
 
 class JobOut(BaseModel):

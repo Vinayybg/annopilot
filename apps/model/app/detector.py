@@ -44,7 +44,9 @@ class RFDetrDetector:
 
         # The checkpoint is our own training output, so full unpickling is acceptable.
         self._model = RFDETRSmall.from_checkpoint(checkpoint, trust_checkpoint=True, device=device)
-        self.name = f"rf-detr-small ({checkpoint.rsplit('/', 1)[-1]})"
+        # The size (Small, Medium, Large) is read from the loaded model, not assumed.
+        size = type(self._model).__name__.removeprefix("RFDETR").lower() or "model"
+        self.name = f"rf-detr-{size} ({checkpoint.rsplit('/', 1)[-1]})"
         self.class_names = class_names
 
     def predict(
@@ -128,5 +130,47 @@ class OwlV2Detector:
             if x2 - x1 < 1 or y2 - y1 < 1:
                 continue
             out.append(Detection(cid, float(score), x1, y1, x2 - x1, y2 - y1))
+        out.sort(key=lambda d: -d.score)
+        return out
+
+
+class CocoGeneralistDetector:
+    """RF-DETR pretrained on COCO (Apache-2.0 weights): 80 everyday classes, fast on CPU.
+
+    It takes the project's labels like the open-vocabulary model does, but only answers for
+    labels that name a COCO class (`coco_labels.to_coco`); other labels are never returned.
+    """
+
+    open_vocab = True
+    class_names: list[str] = []
+
+    def __init__(self, size: str = "medium", device: str = "cpu") -> None:
+        import rfdetr
+        from rfdetr.assets.coco_classes import COCO_CLASSES
+
+        cls = getattr(rfdetr, f"RFDETR{size.capitalize()}")
+        self._model = cls(device=device)  # downloads the COCO weights on first use
+        self._coco = COCO_CLASSES
+        self.name = f"rf-detr-{size} (COCO, 80 classes)"
+
+    def predict(
+        self, image: Image.Image, threshold: float, labels: list[str] | None = None
+    ) -> list[Detection]:
+        from .coco_labels import to_coco
+
+        index: dict[str, int] = {}
+        for i, label in enumerate(labels or []):
+            name = to_coco(label)
+            if name is not None:
+                index.setdefault(name, i)
+        if not index:
+            return []
+        det = self._model.predict(image.convert("RGB"), threshold=threshold)
+        out: list[Detection] = []
+        for (x1, y1, x2, y2), conf, cid in zip(det.xyxy, det.confidence, det.class_id, strict=True):
+            i = index.get(self._coco.get(int(cid), ""))
+            if i is not None:
+                box = (float(x1), float(y1), float(x2 - x1), float(y2 - y1))
+                out.append(Detection(i, float(conf), *box))
         out.sort(key=lambda d: -d.score)
         return out

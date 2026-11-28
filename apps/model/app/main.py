@@ -42,7 +42,7 @@ class PredictOut(BaseModel):
 
 
 class ModelEntry(BaseModel):
-    id: str  # "specialist" or "open-vocab"
+    id: str  # "specialist", "generalist" or "open-vocab"
     name: str
     open_vocab: bool
     class_names: list[str]  # empty for open-vocabulary models: they take the labels per request
@@ -102,12 +102,42 @@ def get_openvocab(app: FastAPI) -> Detector | None:
     return det
 
 
+_generalist_lock = threading.Lock()
+
+
+def generalist_size() -> str:
+    """RF-DETR size of the COCO generalist; an empty GENERALIST_MODEL disables it."""
+    return os.environ.get("GENERALIST_MODEL", "medium").strip().lower()
+
+
+def get_generalist(app: FastAPI) -> Detector | None:
+    """The COCO generalist, loaded on first use (it downloads its weights once)."""
+    det = getattr(app.state, "generalist", None)
+    if det is not None or not generalist_size():
+        return det
+    with _generalist_lock:
+        det = getattr(app.state, "generalist", None)
+        if det is None:
+            from .detector import CocoGeneralistDetector
+
+            try:
+                device = os.environ.get("MODEL_DEVICE", "cpu")
+                det = CocoGeneralistDetector(generalist_size(), device)
+            except Exception as exc:  # noqa: BLE001 - e.g. no network for the first download
+                log.exception("Could not load the COCO generalist")
+                raise HTTPException(503, f"COCO generalist could not be loaded: {exc}") from exc
+            app.state.generalist = det
+    return det
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if getattr(app.state, "detector", None) is None:  # tests inject their own
         app.state.detector = load_detector()
     if not hasattr(app.state, "openvocab"):
         app.state.openvocab = None
+    if not hasattr(app.state, "generalist"):
+        app.state.generalist = None
     yield
 
 
@@ -119,6 +149,11 @@ def _detector(request: Request, model: str) -> Detector:
         det = get_openvocab(request.app)
         if det is None:
             raise HTTPException(503, "The open-vocabulary model is disabled (OPENVOCAB_MODEL).")
+        return det
+    if model == "generalist":
+        det = get_generalist(request.app)
+        if det is None:
+            raise HTTPException(503, "The COCO generalist is disabled (GENERALIST_MODEL).")
         return det
     if model != "specialist":
         raise HTTPException(422, f"Unknown model '{model}'")
@@ -147,6 +182,10 @@ def info(request: Request) -> InfoOut:
     if ov is not None or openvocab_id():
         name = ov.name if ov is not None else openvocab_id().rsplit("/", 1)[-1]
         models.append(ModelEntry(id="open-vocab", name=name, open_vocab=True, class_names=[]))
+    gen = getattr(request.app.state, "generalist", None)
+    if gen is not None or generalist_size():
+        name = gen.name if gen is not None else f"rf-detr-{generalist_size()} (COCO, 80 classes)"
+        models.append(ModelEntry(id="generalist", name=name, open_vocab=True, class_names=[]))
     if not models:
         return InfoOut(loaded=False, model_name=None, class_names=[])
     return InfoOut(
