@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "model": "owlv2-base-patch16-ensemble",
+    "threshold": 0.1,
+    "n_calib_images": 40,
+    "n_test_images": 80,
+    "resplits": 300,
+    "recall_ceiling_test": 0.967741935483871,
+    "recall_ceiling_calib": 0.92
+  },
+  "fixed_split": {
+    "conformal": {
+      "0.05": {
+        "selected": 82,
+        "error": 0.06097560975609756,
+        "objects_covered": 0.8279569892473119
+      },
+      "0.1": {
+        "selected": 96,
+        "error": 0.16666666666666666,
+        "objects_covered": 0.8602150537634409
+      },
+      "0.15": {
+        "selected": 102,
+        "error": 0.19607843137254902,
+        "objects_covered": 0.8817204301075269
+      },
+      "0.2": {
+        "selected": 115,
+        "error": 0.2608695652173913,
+        "objects_covered": 0.9139784946236559
+      },
+      "0.3": {
+        "selected": 118,
+        "error": 0.2711864406779661,
+        "objects_covered": 0.9247311827956989
+      }
+    },
+    "fixed_threshold": {
+      "0.3": {
+        "selected": 120,
+        "error": 0.2833333333333333,
+        "objects_covered": 0.9247311827956989
+      },
+      "0.5": {
+        "selected": 83,
+        "error": 0.07228915662650602,
+        "objects_covered": 0.8279569892473119
+      },
+      "0.7": {
+        "selected": 22,
+        "error": 0.0,
+        "objects_covered": 0.23655913978494625
+      },
+      "0.9": {
+        "selected": 2,
+        "error": 0.0,
+        "objects_covered": 0.021505376344086023
+      }
+    },
+    "n_predictions": 295,
+    "n_objects": 93,
+    "correct_share_of_predictions": 0.3050847457627119
+  },
+  "resplits": {
+    "0.05": {
+      "mean_error": 0.04846147832498925,
+      "p90_error": 0.12359550561797752,
+      "share_runs_above_target": 0.4066666666666667,
+      "mean_objects_covered": 0.5143117741894834
+    },
+    "0.1": {
+      "mean_error": 0.09795979941581656,
+      "p90_error": 0.18,
+      "share_runs_above_target": 0.47333333333333333,
+      "mean_objects_covered": 0.7849261855115578
+    },
+    "0.15": {
+      "mean_error": 0.1463110946916554,
+      "p90_error": 0.24770642201834864,
+      "share_runs_above_target": 0.4633333333333333,
+      "mean_objects_covered": 0.8413185397601095
+    },
+    "0.2": {
+      "mean_error": 0.20221236986982072,
+      "p90_error": 0.3153846153846154,
+      "share_runs_above_target": 0.5166666666666667,
+      "mean_objects_covered": 0.874053794295552
+    },
+    "0.3": {
+      "mean_error": 0.3070701529111955,
+      "p90_error": 0.4066666666666667,
+      "share_runs_above_target": 0.5533333333333333,
+      "mean_objects_covered": 0.9146839639768027
+    }
+  },
+  "detection": {
+    "coco": {
+      "map": 0.7755086057503383,
+      "ap50": 0.9379431451267434,
+      "ap75": 0.8513384915666443,
+      "per_class_map": {
+        "boot": 0.6921232123212308,
+        "camera": 0.7595282227099914,
+        "guitar": 0.7031598773182929,
+        "hamburger": 0.9063448844884487,
+        "parrot": 0.9064498931096114,
+        "vehicle registration plate": 0.6854455445544552
+      },
+      "per_class_ap50": {
+        "boot": 0.7795379537953784,
+        "camera": 0.9193019636411784,
+        "guitar": 1.0,
+        "hamburger": 0.9814356435643564,
+        "parrot": 1.0,
+        "vehicle registration plate": 0.9473833097595473
+      },
+      "n_objects": 93
+    },
+    "box_quality": {
+      "min_score": 0.3,
+      "predictions": 120,
+      "matched": 86,
+      "mean_iou": 0.9020315783067819
+    }
+  }
+}

@@ -33,3 +33,20 @@
 | 15.0% | 14.4% | 20.7% | 45.3% | 12.6% |
 | 20.0% | 19.3% | 25.5% | 47.3% | 16.8% |
 | 30.0% | 29.7% | 35.4% | 48.0% | 24.1% |
+
+## Detection quality on the test images
+
+- mAP@[.5:.95]: 0.299; AP50: 0.392; AP75: 0.320 (896 objects; COCO protocol, predictions kept at score >= 0.1)
+- Box quality: mean IoU 0.884 over the 358 predictions with score >= 0.3 that match an object (same class, IoU >= 0.5)
+
+| Class | AP@[.5:.95] | AP50 |
+|---|---|---|
+| bag_wrapper | 0.321 | 0.426 |
+| bottle | 0.544 | 0.662 |
+| can_metal | 0.433 | 0.514 |
+| cap_lid | 0.258 | 0.370 |
+| carton_paper | 0.379 | 0.463 |
+| cigarette | 0.092 | 0.197 |
+| cup_container | 0.424 | 0.548 |
+| other | 0.045 | 0.086 |
+| plastic_misc | 0.197 | 0.265 |

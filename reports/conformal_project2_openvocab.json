@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "model": "owlv2-base-patch16-ensemble",
+    "threshold": 0.1,
+    "n_calib_images": 225,
+    "n_test_images": 300,
+    "resplits": 300,
+    "recall_ceiling_test": 0.3359375,
+    "recall_ceiling_calib": 0.3714670255720054
+  },
+  "fixed_split": {
+    "conformal": {
+      "0.05": {
+        "selected": 0,
+        "error": null,
+        "objects_covered": 0.0
+      },
+      "0.1": {
+        "selected": 0,
+        "error": null,
+        "objects_covered": 0.0
+      },
+      "0.15": {
+        "selected": 22,
+        "error": 0.36363636363636365,
+        "objects_covered": 0.015625
+      },
+      "0.2": {
+        "selected": 52,
+        "error": 0.23076923076923078,
+        "objects_covered": 0.044642857142857144
+      },
+      "0.3": {
+        "selected": 170,
+        "error": 0.3176470588235294,
+        "objects_covered": 0.12946428571428573
+      }
+    },
+    "fixed_threshold": {
+      "0.3": {
+        "selected": 305,
+        "error": 0.419672131147541,
+        "objects_covered": 0.19754464285714285
+      },
+      "0.5": {
+        "selected": 89,
+        "error": 0.25842696629213485,
+        "objects_covered": 0.07366071428571429
+      },
+      "0.7": {
+        "selected": 18,
+        "error": 0.3888888888888889,
+        "objects_covered": 0.012276785714285714
+      },
+      "0.9": {
+        "selected": 0,
+        "error": null,
+        "objects_covered": 0.0
+      }
+    },
+    "n_predictions": 1675,
+    "n_objects": 896,
+    "correct_share_of_predictions": 0.17970149253731343
+  },
+  "resplits": {
+    "0.05": {
+      "mean_error": 0.0016049382716049382,
+      "p90_error": 0.0,
+      "share_runs_above_target": 0.0033333333333333335,
+      "mean_objects_covered": 4.8661800486618005e-05
+    },
+    "0.1": {
+      "mean_error": 0.014613826442257815,
+      "p90_error": 0.0,
+      "share_runs_above_target": 0.03666666666666667,
+      "mean_objects_covered": 0.000878883156896753
+    },
+    "0.15": {
+      "mean_error": 0.05771077869681132,
+      "p90_error": 0.3258426966292135,
+      "share_runs_above_target": 0.16333333333333333,
+      "mean_objects_covered": 0.005681840247110016
+    },
+    "0.2": {
+      "mean_error": 0.11984293838726937,
+      "p90_error": 0.32673267326732675,
+      "share_runs_above_target": 0.38333333333333336,
+      "mean_objects_covered": 0.023063075746637
+    },
+    "0.3": {
+      "mean_error": 0.27867579938756426,
+      "p90_error": 0.38205980066445183,
+      "share_runs_above_target": 0.55,
+      "mean_objects_covered": 0.11070421040011981
+    }
+  },
+  "detection": {
+    "coco": {
+      "map": 0.17072829588724195,
+      "ap50": 0.2397246971464446,
+      "ap75": 0.17803261853866176,
+      "per_class_map": {
+        "bag_wrapper": 0.18693162100509328,
+        "bottle": 0.48621359495243077,
+        "can_metal": 0.23910154624684804,
+        "cap_lid": 0.12106164712132739,
+        "carton_paper": 0.15592852277700014,
+        "cigarette": 0.05821485480419029,
+        "cup_container": 0.2611506735448895,
+        "other": 0.0,
+        "plastic_misc": 0.02795220253339826
+      },
+      "per_class_ap50": {
+        "bag_wrapper": 0.2707454693761542,
+        "bottle": 0.6444879471022287,
+        "can_metal": 0.32471304046452165,
+        "cap_lid": 0.217356329365657,
+        "carton_paper": 0.1912048422046512,
+        "cigarette": 0.08518331874076487,
+        "cup_container": 0.38266117749634115,
+        "other": 0.0,
+        "plastic_misc": 0.04117014956768243
+      },
+      "n_objects": 896
+    },
+    "box_quality": {
+      "min_score": 0.3,
+      "predictions": 305,
+      "matched": 177,
+      "mean_iou": 0.873348036752605
+    }
+  }
+}
