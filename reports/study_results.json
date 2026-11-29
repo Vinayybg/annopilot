@@ -131,30 +131,74 @@
       "precision": 0.391304347826087,
       "recall": 0.32142857142857145,
       "f1": 0.35294117647058826
+    },
+    {
+      "project": "study-P4-first",
+      "participant": "P4",
+      "condition": "assisted",
+      "batch": "B",
+      "position": 1,
+      "images": 10,
+      "boxes": 26,
+      "tp": 14,
+      "fp": 12,
+      "fn": 17,
+      "mean_iou": 0.8960006404228079,
+      "images_with_unreviewed_suggestions": 10,
+      "model_boxes_in_manual_project": 0,
+      "events": 141,
+      "active_seconds": 183.3,
+      "span_seconds": 183.3,
+      "breaks_excluded": 0,
+      "precision": 0.5384615384615384,
+      "recall": 0.45161290322580644,
+      "f1": 0.4912280701754386
+    },
+    {
+      "project": "study-P4-second",
+      "participant": "P4",
+      "condition": "manual",
+      "batch": "A",
+      "position": 2,
+      "images": 10,
+      "boxes": 20,
+      "tp": 3,
+      "fp": 17,
+      "fn": 25,
+      "mean_iou": 0.6497143875039306,
+      "images_with_unreviewed_suggestions": 0,
+      "model_boxes_in_manual_project": 0,
+      "events": 44,
+      "active_seconds": 114.5,
+      "span_seconds": 114.5,
+      "breaks_excluded": 0,
+      "precision": 0.15,
+      "recall": 0.10714285714285714,
+      "f1": 0.125
     }
   ],
   "summary": {
     "conditions": {
       "manual": {
-        "projects": 3,
-        "images": 30,
-        "active_seconds": 851.4,
-        "seconds_per_image": 28.38,
-        "precision": 0.42028985507246375,
-        "recall": 0.32222222222222224,
-        "f1": 0.36477987421383645
+        "projects": 4,
+        "images": 40,
+        "active_seconds": 965.9,
+        "seconds_per_image": 24.15,
+        "precision": 0.3595505617977528,
+        "recall": 0.2711864406779661,
+        "f1": 0.3091787439613527
       },
       "assisted": {
-        "projects": 3,
-        "images": 30,
-        "active_seconds": 1877.8,
-        "seconds_per_image": 62.59,
-        "precision": 0.45454545454545453,
-        "recall": 0.40229885057471265,
-        "f1": 0.4268292682926829
+        "projects": 4,
+        "images": 40,
+        "active_seconds": 2061.1,
+        "seconds_per_image": 51.53,
+        "precision": 0.47572815533980584,
+        "recall": 0.4152542372881356,
+        "f1": 0.4434389140271493
       }
     },
-    "time_saved_share": -1.2054,
+    "time_saved_share": -1.1337,
     "per_participant": [
       {
         "participant": "P1",
@@ -173,6 +217,12 @@
         "manual": 20.7,
         "assisted": 34.9,
         "saved": -0.6859903381642511
+      },
+      {
+        "participant": "P4",
+        "manual": 11.45,
+        "assisted": 18.330000000000002,
+        "saved": -0.600873362445415
       }
     ],
     "participants_faster_assisted": 0
