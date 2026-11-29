@@ -105,6 +105,8 @@ Conformal labeling over 300 random calibration/test re-splits: the mean achieved
 
 Open-vocabulary model (OWLv2), zero-shot, same TACO test images: mAP@[.5:.95] 0.171 (95% interval 0.153 to 0.204). The trained specialist is better by 0.128 mAP (paired 95% interval +0.098 to +0.164, significant). OWLv2 is weak on vague litter classes (other, plastic_misc, cigarette) and at its best on concrete objects such as bottles.
 
+Classic baseline: a Faster R-CNN (torchvision `fasterrcnn_resnet50_fpn_v2`, COCO-pretrained, fine-tuned for 30 epochs on the same TACO split with `notebooks/train_fasterrcnn_taco.ipynb`, Kaggle, one T4 GPU) reaches mAP@[.5:.95] 0.177 and AP50 0.239 on the same 300 test images, below RF-DETR Small (0.299) and Large (0.342). It is only a comparison baseline and is not part of the app.
+
 Second domain, Open Images V7 (6 classes the specialist does not know; 80 test images, 93 objects, images chosen to contain the classes): OWLv2 zero-shot reaches mAP@[.5:.95] 0.776, AP50 0.938 and finds the right class for 96.8% of the objects. Conformal labeling at a 10% target gives 9.8% mean error over 300 re-splits with 78.5% of objects auto-accepted. This is a small test set; training-data overlap between OWLv2 and Open Images was not checked. Images are CC BY 2.0, annotations CC BY 4.0; attribution per image is in `data/oi/attribution.csv`. Reports: `reports/conformal_project13_openvocab.md`, `reports/compare_project2_specialist_vs_open-vocabulary.md`.
 
 The COCO-style AP is my own implementation (`apps/api/app/detection_metrics.py`, unit-tested on hand-made cases). It was compared once with `pycocotools` on random data during development; that comparison is not part of the test suite.
