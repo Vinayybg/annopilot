@@ -173,6 +173,8 @@ make up           # docker compose up --build
 
 Tests also run in GitHub Actions on every push: ruff, API tests, web tests, web build and the Docker build.
 
+The original plan had more features than were built; [`docs/plan-vs-delivered.md`](docs/plan-vs-delivered.md) lists each one and what happened to it.
+
 ## Limitations
 
 - The specialist is trained on a small dataset (TACO has 1,500 images); `other` and `cigarette` are weak classes, and it only knows litter.
