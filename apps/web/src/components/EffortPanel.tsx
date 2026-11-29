@@ -28,13 +28,13 @@ export default function EffortPanel({ projectId }: { projectId: number }) {
 
   return (
     <Frame>
-      <h3>Effort saved</h3>
+      <h3>Effort saved per box (estimate)</h3>
       <div className="stat" style={{ padding: "0.4rem 0" }}>
         <b className="lens" style={{ color: "var(--lens)" }}>
           {share !== null ? <CountUp value={share} suffix="%" /> : "–"}
         </b>
         <span>
-          less labeling time than drawing all {e.boxes} boxes by hand ({fmt(e.assisted_seconds)} instead of {fmt(e.manual_seconds)})
+          less effort per box than drawing all {e.boxes} boxes by hand ({fmt(e.assisted_seconds)} instead of {fmt(e.manual_seconds)})
         </span>
       </div>
       <div className="meter" style={{ margin: "0.5rem 0 0.8rem" }}>
@@ -60,6 +60,11 @@ export default function EffortPanel({ projectId }: { projectId: number }) {
           ))}
         </tbody>
       </table>
+      <p className="muted">
+        This counts the work on each box only. It leaves out waiting for the model and deciding which suggestions to
+        trust. In our user study (4 people, 40 images per condition), assisted labeling took longer per image than
+        manual labeling (51.5 s against 24.1 s), so treat this number as an estimate, not a measured time saving.
+      </p>
       {assumed && (
         <p className="muted">"Assumed" times are placeholders until enough of your own actions are logged.</p>
       )}
