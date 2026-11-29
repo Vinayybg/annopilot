@@ -12,3 +12,5 @@
 | 20% | average | 19.9% | 45% | 27.4% |
 
 The average score needs OWLv2 as well, which costs about 8 s more per image on a CPU.
+
+The gain is an average over the re-splits. See `agreement_conformal_ci.md`: at the 10% target it is positive in only about two thirds of the re-splits.
