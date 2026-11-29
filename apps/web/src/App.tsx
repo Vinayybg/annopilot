@@ -1,5 +1,7 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
+import FeaturesPage from "./pages/FeaturesPage";
 import EditorPage from "./pages/EditorPage";
+import LandingPage from "./pages/LandingPage";
 import ProjectPage from "./pages/ProjectPage";
 import ProjectsPage from "./pages/ProjectsPage";
 
@@ -21,10 +23,21 @@ export default function App() {
           <Reticle />
           AnnoPilot
         </Link>
-        <span className="tagline">Label images with a model doing the first pass</span>
+        <span className="spacer" />
+        <NavLink to="/features" className="navlink">
+          Features
+        </NavLink>
+        <NavLink to="/projects" className="navlink">
+          Projects
+        </NavLink>
+        <a href="https://github.com/Vinayybg/annopilot" target="_blank" rel="noreferrer" className="navlink">
+          Source
+        </a>
       </nav>
       <Routes>
-        <Route path="/" element={<ProjectsPage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:projectId" element={<ProjectPage />} />
         <Route path="/projects/:projectId/images/:imageId" element={<EditorPage />} />
         <Route path="*" element={<div className="page">Page not found.</div>} />

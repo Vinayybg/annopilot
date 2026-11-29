@@ -87,6 +87,11 @@ export default function ProjectsPage() {
                       <span className="empty">No images yet</span>
                     )}
                   </div>
+                  <div className="spectrum" aria-hidden>
+                    {(p.classes.length ? p.classes : [{ id: 0, color: "#36414a" }]).slice(0, 12).map((c) => (
+                      <i key={c.id} style={{ background: c.color }} />
+                    ))}
+                  </div>
                   <div className="project-body">
                     <span className="project-title">{p.name}</span>
                     <div className="class-dots">

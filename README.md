@@ -16,6 +16,8 @@ Built for the SRH University Heidelberg *AI Vision* course. Everything in this r
 - **Audit.** A random sample of auto-accepted boxes is checked by hand. The app reports the observed error with a 95% confidence interval and compares it with the target.
 - **Effort meter.** Every action is logged. The app estimates the per-box effort saved compared with drawing every box by hand and says which numbers are measured and which are still assumed. It leaves out waiting for the model and the time to judge suggestions, so it is an estimate; in the user study assisted labeling was slower per image than manual labeling (see Limitations).
 - **Click to box.** Click an object and Segment Anything (SAM, run locally) returns a tight box around it, for any label. Dragging still draws a box by hand.
+- **Editor comforts.** Undo and redo (Ctrl+Z / Ctrl+Y) for every box action, a filmstrip of all images along the bottom, and a tooltip with label, status, source and confidence when you hover a box.
+- **Home and Features pages.** The app opens on a home page with an animated demonstration, the measured results (misses included), the models available on this machine and recent projects. A Features page lists every feature and where to find it.
 - **Dataset check.** One click looks for label problems before you export: labels with few boxes, a very lopsided label, tiny boxes, doubled boxes and images without boxes.
 - **Export.** COCO JSON, YOLO (one normalised txt per image plus classes.txt) or Pascal VOC (one XML per image), each with the images in a zip. COCO also carries a quality certificate (counts per class, auto-accepted share, audit result); compact and annotations-only variants are available.
 - **User study tooling.** `app.study` sets up a counterbalanced manual-versus-assisted study and analyses the logs.
@@ -63,7 +65,7 @@ Without a network connection and without cached weights everything except the su
 ## Using the app
 
 1. Create a project and open it. Type the labels you need (any words, for example `bottle`, `red car`, `crack`). The button **Add the specialist's labels** is optional.
-2. Upload images (drag and drop).
+2. Upload images (drag and drop). The home page (`/`) has a quick-start form; **Projects** in the top bar lists all projects.
 3. Open an image. Drag to draw a box. Press **1 to 9** to set the class, **A / D** for the previous / next image.
 4. Choose a model (or leave **Auto**) and click **Suggest boxes** to get suggestions, or use **Run auto-label** on the project page for the whole project. In the editor, **Enter** accepts a suggestion, **Delete** rejects it, **N** jumps to the next image with unchecked suggestions.
 5. Turn on **Click to box** (or press **B**) to box an object with a single click (see Model weights for the model it uses).

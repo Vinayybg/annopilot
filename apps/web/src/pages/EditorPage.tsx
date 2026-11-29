@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Image as KImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import Konva from "konva";
 import { api } from "../api/client";
-import type { Annotation, Box, ImageItem, Project } from "../api/types";
+import type { Annotation, AnnotationStatus, Box, ImageItem, Project } from "../api/types";
 import ModelSelect, { loadChoice, type ModelChoice } from "../components/ModelSelect";
+import { History } from "../lib/history";
 import { boxFromPoints, clampBox, fitView, zoomAt, type View } from "../lib/geometry";
 import { clampScore, isShown, loadMinScore, nextToReview, saveMinScore } from "../lib/review";
 
@@ -31,6 +32,11 @@ export default function EditorPage() {
   const [model, setModel] = useState<ModelChoice>(loadChoice);
   const [minScore, setMinScore] = useState<number>(loadMinScore);
   const minScoreRef = useRef(minScore);
+  const hist = useRef(new History());
+  const idMap = useRef(new Map<number, number>());
+  const annRef = useRef<Annotation[]>([]);
+  const [, setTick] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
 
   const wrap = useRef<HTMLDivElement>(null);
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
@@ -38,6 +44,14 @@ export default function EditorPage() {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const clickAt = useRef<{ x: number; y: number } | null>(null);
   const panning = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+
+  annRef.current = annotations;
+  const bump = () => setTick((t) => t + 1);
+  // A box that was deleted and brought back gets a new id; older history entries follow the mapping.
+  const rid = (id: number) => {
+    while (idMap.current.has(id)) id = idMap.current.get(id)!;
+    return id;
+  };
 
   const visible = useMemo(() => annotations.filter((a) => isShown(a, minScore)), [annotations, minScore]);
   const proposedCount = visible.filter((a) => a.status === "proposed").length;
@@ -63,6 +77,8 @@ export default function EditorPage() {
   useEffect(() => {
     setSelected(null);
     setNotice(null);
+    hist.current.clear();
+    idMap.current.clear();
     setAnnotations([]);
     setBitmap(null);
     void api
@@ -138,42 +154,144 @@ export default function EditorPage() {
     setAnnotations((a) => a.map((x) => (x.id === updated.id ? updated : x)));
   }, []);
 
+  // Every change to a box goes through here so it can be undone and redone.
+  const patch = useCallback(
+    async (id: number, body: { class_id?: number; bbox?: Box; status?: AnnotationStatus }, label: string) => {
+      const before = annRef.current.find((x) => x.id === id);
+      const updated = await api.updateAnnotation(id, body);
+      replace(updated);
+      if (before) {
+        const prev: typeof body = {};
+        if (body.class_id !== undefined) prev.class_id = before.class_id;
+        if (body.bbox !== undefined) prev.bbox = before.bbox;
+        if (body.status !== undefined) prev.status = before.status;
+        hist.current.push({
+          label,
+          undo: async () => replace(await api.updateAnnotation(rid(id), prev)),
+          redo: async () => replace(await api.updateAnnotation(rid(id), body)),
+        });
+        bump();
+      }
+      return updated;
+    },
+    [replace],
+  );
+
+  const addBox = useCallback(
+    async (classId: number, box: Box) => {
+      const created = await api.createAnnotation(imageId, { class_id: classId, bbox: box });
+      setAnnotations((a) => [...a, created]);
+      setSelected(created.id);
+      const first = created.id;
+      hist.current.push({
+        label: "Add box",
+        undo: async () => {
+          const id = rid(first);
+          await api.deleteAnnotation(id);
+          setAnnotations((a) => a.filter((x) => x.id !== id));
+          setSelected(null);
+        },
+        redo: async () => {
+          const again = await api.createAnnotation(imageId, { class_id: classId, bbox: box });
+          idMap.current.set(rid(first), again.id);
+          setAnnotations((a) => [...a, again]);
+          setSelected(again.id);
+        },
+      });
+      bump();
+    },
+    [imageId],
+  );
+
+  const undo = useCallback(async () => {
+    try {
+      const done = await hist.current.undo();
+      setNotice(done ? `Undid: ${done}` : "Nothing to undo.");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    bump();
+  }, []);
+
+  const redo = useCallback(async () => {
+    try {
+      const done = await hist.current.redo();
+      setNotice(done ? `Redid: ${done}` : "Nothing to redo.");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    bump();
+  }, []);
+
   // Deleting a model proposal rejects it (kept for quality statistics); anything else is deleted.
   const remove = useCallback(
     async (id: number) => {
       const target = annotations.find((x) => x.id === id);
       let after: Annotation[];
       if (target?.status === "proposed") {
-        const updated = await api.updateAnnotation(id, { status: "rejected" });
-        replace(updated);
+        const updated = await patch(id, { status: "rejected" }, "Reject suggestion");
         after = annotations.map((x) => (x.id === id ? updated : x));
       } else {
         await api.deleteAnnotation(id);
         setAnnotations((a) => a.filter((x) => x.id !== id));
         after = annotations.filter((x) => x.id !== id);
+        if (target) {
+          const first = id;
+          hist.current.push({
+            label: "Delete box",
+            undo: async () => {
+              const back = await api.createAnnotation(imageId, { class_id: target.class_id, bbox: target.bbox });
+              idMap.current.set(rid(first), back.id);
+              setAnnotations((a) => [...a, back]);
+              setSelected(back.id);
+            },
+            redo: async () => {
+              const gone = rid(first);
+              await api.deleteAnnotation(gone);
+              setAnnotations((a) => a.filter((x) => x.id !== gone));
+              setSelected(null);
+            },
+          });
+          bump();
+        }
       }
       // Keep the review loop going: the next waiting suggestion (best score first) is selected.
       setSelected(target?.status === "proposed" ? nextToReview(after, minScoreRef.current, id) : null);
     },
-    [annotations, replace],
+    [annotations, patch, imageId],
   );
 
   const accept = useCallback(
     async (id: number) => {
       const wasProposed = annotations.find((x) => x.id === id)?.status === "proposed";
-      const updated = await api.updateAnnotation(id, { status: "accepted" });
-      replace(updated);
+      const updated = await patch(id, { status: "accepted" }, "Accept box");
       if (wasProposed) {
         setSelected(nextToReview(annotations.map((x) => (x.id === id ? updated : x)), minScoreRef.current, id));
       }
     },
-    [annotations, replace],
+    [annotations, patch],
   );
 
   // Accepts every suggestion that is shown (at or above the minimum score); hidden ones stay untouched.
   const acceptAll = useCallback(async () => {
     const todo = annotations.filter((a) => a.status === "proposed" && isShown(a, minScoreRef.current));
-    for (const a of todo) replace(await api.updateAnnotation(a.id, { status: "accepted" }));
+    const done: number[] = [];
+    for (const a of todo) {
+      replace(await api.updateAnnotation(a.id, { status: "accepted" }));
+      done.push(a.id);
+    }
+    if (done.length > 0) {
+      hist.current.push({
+        label: done.length === 1 ? "Accept suggestion" : `Accept ${done.length} suggestions`,
+        undo: async () => {
+          for (const id of done) replace(await api.updateAnnotation(rid(id), { status: "proposed" }));
+        },
+        redo: async () => {
+          for (const id of done) replace(await api.updateAnnotation(rid(id), { status: "accepted" }));
+        },
+      });
+      bump();
+    }
     setSelected(null);
   }, [annotations, replace]);
 
@@ -213,20 +331,26 @@ export default function EditorPage() {
       setActiveClass(classId);
       if (selected !== null) {
         const wasProposed = annotations.find((x) => x.id === selected)?.status === "proposed";
-        replace(
-          await api.updateAnnotation(selected, {
-            class_id: classId,
-            ...(wasProposed ? { status: "accepted" as const } : {}),
-          }),
-        );
+        await patch(selected, { class_id: classId, ...(wasProposed ? { status: "accepted" as const } : {}) }, "Change label");
       }
     },
-    [selected, annotations, replace],
+    [selected, annotations, patch],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === "z" && !e.shiftKey) {
+          e.preventDefault();
+          void undo();
+        } else if (k === "y" || (k === "z" && e.shiftKey)) {
+          e.preventDefault();
+          void redo();
+        }
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") {
         if (selected !== null) void remove(selected);
       } else if (e.key === "Enter") {
@@ -247,7 +371,7 @@ export default function EditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, project, go, goReview, remove, changeClass, accept, acceptAll]);
+  }, [selected, project, go, goReview, remove, changeClass, accept, acceptAll, undo, redo]);
 
   const imagePoint = (stage: Konva.Stage) => {
     const p = stage.getPointerPosition();
@@ -298,9 +422,7 @@ export default function EditorPage() {
         setNotice("No object found there. Click on the object, or drag to draw a box.");
         return;
       }
-      const created = await api.createAnnotation(imageId, { class_id: activeClass, bbox: box });
-      setAnnotations((a) => [...a, created]);
-      setSelected(created.id);
+      await addBox(activeClass, box);
       setNotice(null);
     } catch (err) {
       setNotice(null);
@@ -324,9 +446,7 @@ export default function EditorPage() {
       return;
     }
     try {
-      const created = await api.createAnnotation(imageId, { class_id: activeClass, bbox: clamped });
-      setAnnotations((a) => [...a, created]);
-      setSelected(created.id);
+      await addBox(activeClass, clamped);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -356,12 +476,7 @@ export default function EditorPage() {
       return;
     }
     try {
-      replace(
-        await api.updateAnnotation(a.id, {
-          bbox: box,
-          ...(a.status === "proposed" ? { status: "accepted" as const } : {}),
-        }),
-      );
+      await patch(a.id, { bbox: box, ...(a.status === "proposed" ? { status: "accepted" as const } : {}) }, "Move or resize box");
     } catch (err) {
       setError((err as Error).message);
     }
@@ -415,6 +530,12 @@ export default function EditorPage() {
             Accept all ({proposedCount})
           </button>
         )}
+        <button onClick={() => void undo()} disabled={!hist.current.canUndo} title={hist.current.nextUndo ? `Undo: ${hist.current.nextUndo} (Ctrl+Z)` : "Nothing to undo"}>
+          Undo
+        </button>
+        <button onClick={() => void redo()} disabled={!hist.current.canRedo} title={hist.current.nextRedo ? `Redo: ${hist.current.nextRedo} (Ctrl+Y)` : "Nothing to redo"}>
+          Redo
+        </button>
         <button onClick={() => void goReview()} title="Jump to the next image with suggestions (N)">
           Next to review →
         </button>
@@ -445,11 +566,27 @@ export default function EditorPage() {
             <kbd>1</kbd>–<kbd>9</kbd> label · <kbd>N</kbd> next to review<br />
             <kbd>A</kbd> <kbd>D</kbd> previous / next image<br />
             <kbd>B</kbd> click-to-box on / off<br />
+            <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo<br />
             Drag to draw · wheel to zoom · shift-drag to pan
           </p>
         </aside>
         <div className="stage-wrap" ref={wrap} onContextMenu={(e) => e.preventDefault()}>
           {(suggesting || pointing) && <div className="scan" />}
+          {!bitmap && <div className="loading-img">Loading image…</div>}
+          {hover !== null && (() => {
+            const a = annotations.find((x) => x.id === hover);
+            if (!a) return null;
+            return (
+              <div className="tip">
+                <span className="swatch" style={{ background: colorOf(a.class_id) }} />
+                <b>{nameOf(a.class_id)}</b>
+                <span>{a.status === "proposed" ? "suggestion" : a.status === "auto_accepted" ? "auto-accepted" : a.status}</span>
+                <span>{a.source === "model" ? (a.model_name ?? "model") : "drawn by hand"}</span>
+                {a.score !== null && <span className="num">{Math.round(a.score * 100)}%</span>}
+                <span className="num">{Math.round(a.bbox.w)} × {Math.round(a.bbox.h)} px</span>
+              </div>
+            );
+          })()}
           {notice && <div className="notice">{notice}</div>}
           {error && <div className="notice error">{error}</div>}
           <div className="zoom-ctl">
@@ -487,6 +624,8 @@ export default function EditorPage() {
                   fill={colorOf(a.class_id) + (a.id === selected ? "44" : "22")}
                   dash={a.status === "proposed" ? [6 / view.scale, 4 / view.scale] : undefined}
                   draggable
+                  onMouseEnter={() => setHover(a.id)}
+                  onMouseLeave={() => setHover((h) => (h === a.id ? null : h))}
                   onClick={() => setSelected(a.id)}
                   onTap={() => setSelected(a.id)}
                   onDragEnd={(e) => void commit(a, e.target as Konva.Rect)}
@@ -562,6 +701,21 @@ export default function EditorPage() {
           </ul>
         </aside>
       </div>
+      <nav className="filmstrip" aria-label="Images in this project">
+        {images.map((im) => (
+          <Link
+            key={im.id}
+            to={`/projects/${projectId}/images/${im.id}`}
+            className={im.id === imageId ? "film current" : "film"}
+            title={im.filename}
+            ref={(n) => {
+              if (n && im.id === imageId) n.scrollIntoView({ block: "nearest", inline: "center" });
+            }}
+          >
+            <img src={api.thumbnailUrl(im.id)} alt={im.filename} loading="lazy" />
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

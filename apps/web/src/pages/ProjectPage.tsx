@@ -107,7 +107,7 @@ export default function ProjectPage() {
   return (
     <div className="page">
       <p className="crumbs">
-        <Link to="/">Projects</Link>
+        <Link to="/projects">Projects</Link>
         <span className="sep">/</span>
         <span className="here">{project.name}</span>
       </p>

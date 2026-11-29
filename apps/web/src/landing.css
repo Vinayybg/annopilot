@@ -1,0 +1,126 @@
+/* Home page. Colour comes from the label palette the app uses for classes, so the page and
+   the editor share one language: every colour on this page is a label colour or a status colour. */
+.lp {
+  --c-red: #e6194b; --c-green: #3cb44b; --c-blue: #4363d8; --c-orange: #f58231;
+  --c-violet: #b04fd6; --c-cyan: #46f0f0; --c-magenta: #f032e6; --c-lime: #bcf60c;
+  overflow-x: clip;
+}
+
+/* ---------- hero ---------- */
+.lp-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(1.5rem, 3.5vw, 3.5rem); align-items: center;
+  max-width: 1560px; margin: 0 auto; padding: clamp(2rem, 5vw, 4.5rem) clamp(1rem, 4vw, 4rem) clamp(2rem, 4vw, 3.5rem); }
+.lp-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.333% - 1px), #ffffff0b 0 33.333%, transparent 0 calc(66.666% - 1px), #ffffff0b 0 66.666%, transparent 0),
+    linear-gradient(to bottom, transparent calc(33.333% - 1px), #ffffff0b 0 33.333%, transparent 0 calc(66.666% - 1px), #ffffff0b 0 66.666%, transparent 0); }
+.lp-copy { position: relative; }
+.lp-copy h1 { font-size: clamp(2.3rem, 4.5vw, 4.1rem); line-height: 1.03; font-weight: 700; letter-spacing: -0.038em; text-wrap: balance; }
+.lp-lede { font-size: 1.12rem; color: #c5cbd0; max-width: 34em; margin: 1.1rem 0 1.5rem; }
+.lp-start { display: flex; gap: 0.5rem; max-width: 31rem; margin: 0 0 0.9rem; }
+.lp-start input { padding: 0.72rem 0.9rem; font-size: 1rem; border-radius: 6px; }
+.lp-start button { padding: 0.72rem 1.25rem; font-size: 1rem; border-radius: 6px; white-space: nowrap; }
+.lp-links { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; margin-bottom: 1.6rem; }
+.lp-links a { color: var(--fog); font-weight: 500; }
+.lp-links a:hover { color: var(--paper); }
+.lp-links .btn { color: var(--paper); }
+.lp-facts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 0.55rem; }
+.lp-facts li { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.7rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 0.85rem; color: #c5cbd0; background: #12161acc; }
+.lp-facts i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.lp-error { color: var(--reject); margin: 0.2rem 0 0.6rem; }
+
+/* ---------- animated scene ---------- */
+.scene { position: relative; margin: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); overflow: hidden; background: #161b20;
+  box-shadow: 0 0 0 1px #000, 0 30px 80px -30px #000c; }
+.scene svg { display: block; width: 100%; height: auto; }
+.scene .zone { fill: #3dd6d0; opacity: 0.045; }
+.scene-key { display: flex; gap: 1.1rem; justify-content: center; padding: 0.55rem; background: #0f1317; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--fog); }
+.scene-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.scene-key i { width: 9px; height: 9px; border-radius: 50%; }
+.scene .chip-text { font: 600 11.5px var(--font-data); fill: #0b0e11; }
+.scene .mark-ok, .scene .mark-no { fill: none; stroke: #0b0e11; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.scene .slide { animation-name: lp-slide; animation-timing-function: linear; animation-iteration-count: infinite; }
+.scene .det { animation-name: lp-det; animation-iteration-count: infinite; animation-timing-function: linear; opacity: 0; }
+.scene .draw { stroke-dasharray: 100; animation-name: lp-draw; animation-iteration-count: infinite; animation-timing-function: ease-out; }
+.scene .chip { animation-name: lp-chip; animation-iteration-count: infinite; animation-timing-function: ease-out; opacity: 0; }
+.scene .dot-accept { animation-name: lp-accept; animation-iteration-count: infinite; animation-timing-function: linear; fill: #f0b34a; }
+.scene .dot-reject { animation-name: lp-reject; animation-iteration-count: infinite; animation-timing-function: linear; fill: #f0b34a; }
+.scene .mark-ok, .scene .mark-no { animation-name: lp-mark; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes lp-slide { from { transform: translateX(700px); } to { transform: translateX(-260px); } }
+@keyframes lp-det { 0%, 28% { opacity: 0; } 32%, 66% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes lp-draw { 0%, 30% { stroke-dashoffset: 100; } 38%, 100% { stroke-dashoffset: 0; } }
+@keyframes lp-chip { 0%, 36% { opacity: 0; transform: translateY(6px); } 41%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes lp-accept { 0%, 46% { fill: #f0b34a; } 52%, 100% { fill: #86d07a; } }
+@keyframes lp-reject { 0%, 46% { fill: #f0b34a; } 52%, 100% { fill: #ee6b5e; } }
+@keyframes lp-mark { 0%, 51% { opacity: 0; } 55%, 100% { opacity: 1; } }
+
+/* ---------- ribbon of label names ---------- */
+.ribbon { border-block: 1px solid var(--line); background: #0f1317; overflow: hidden; padding: 0.85rem 0; }
+.ribbon-track { display: flex; width: max-content; gap: 0.7rem; animation: lp-marquee 55s linear infinite; padding-left: 0.7rem; }
+.ribbon:hover .ribbon-track { animation-play-state: paused; }
+.pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.38rem 0.95rem; border: 1px solid var(--c); border-radius: 999px; font: 500 0.95rem var(--font-ui);
+  background: color-mix(in srgb, var(--c) 16%, transparent); white-space: nowrap; }
+.pill i { width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+@keyframes lp-marquee { to { transform: translateX(-50%); } }
+
+/* ---------- blocks ---------- */
+.lp-block { max-width: 1560px; margin: 0 auto; padding: clamp(2rem, 4vw, 3.6rem) clamp(1rem, 4vw, 4rem) 0; }
+.lp-block > h2 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); letter-spacing: -0.03em; margin-bottom: 0.4rem; text-wrap: balance; }
+.lp-block > p { color: var(--fog); max-width: 46em; margin-bottom: 1.3rem; }
+
+/* ledger of results, wins and misses side by side */
+.ledger { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); }
+.ledger li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1.2rem; align-items: center; padding: 0.95rem 1.2rem; border-top: 1px solid var(--line); border-left: 5px solid var(--c); transition: background 0.2s; }
+.ledger li:first-child { border-top: 0; }
+.ledger li:hover { background: color-mix(in srgb, var(--c) 8%, var(--panel)); }
+.ledger b { font-weight: 600; display: block; }
+.ledger small { color: var(--fog); font-size: 0.85rem; }
+.ledger .val { font: 500 1.35rem var(--font-data); text-align: right; white-space: nowrap; }
+.verdict { padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); border: 1px solid var(--c); white-space: nowrap; }
+
+/* a session, start to finish */
+.flow { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.1rem; padding-top: 1.1rem; }
+.flow-line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 8px, transparent 8px 16px); }
+.flow-dot { position: absolute; top: -5px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--c-blue); box-shadow: 0 0 14px 2px currentColor; animation: lp-travel 9s linear infinite; color: var(--c-blue); }
+@keyframes lp-travel {
+  0% { left: 0; background: var(--c-blue); color: var(--c-blue); } 20% { background: var(--c-cyan); color: var(--c-cyan); } 40% { background: var(--attention); color: var(--attention); }
+  60% { background: var(--c-violet); color: var(--c-violet); } 80% { background: var(--verdict); color: var(--verdict); } 100% { left: calc(100% - 12px); background: var(--verdict); color: var(--verdict); } }
+.lp-step { padding: 0.9rem 1rem 1rem; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius); transition: transform 0.25s var(--ease), border-color 0.2s; }
+.lp-step:hover { transform: translateY(-4px); border-color: var(--c); }
+.lp-step h3 { color: var(--c); margin-bottom: 0.25rem; }
+.lp-step p { margin: 0; color: #b9c0c6; font-size: 0.93rem; }
+
+/* models and projects */
+.lp-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.rows { list-style: none; padding: 0; margin: 0.6rem 0 0; }
+.rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .route { color: var(--fog); font-size: 0.85rem; }
+.led { width: 10px; height: 10px; border-radius: 50%; background: var(--fog-dim); }
+.led.on { background: var(--verdict); box-shadow: 0 0 0 0 #86d07a88; animation: lp-ping 2.4s ease-out infinite; }
+@keyframes lp-ping { 0% { box-shadow: 0 0 0 0 #86d07a99; } 70%, 100% { box-shadow: 0 0 0 9px #86d07a00; } }
+.lp-thumb { width: 54px; height: 40px; border-radius: 3px; background: var(--raised) center / cover no-repeat; border: 1px solid var(--line-strong); }
+.lp-foot { max-width: 1560px; margin: 0 auto; padding: 3rem clamp(1rem, 4vw, 4rem) 2.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; color: var(--fog); font-size: 0.88rem; }
+.lp-foot a { color: var(--fog); }
+.lp-foot a:hover { color: var(--paper); }
+
+@media (max-width: 1000px) {
+  .lp-hero { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-split { grid-template-columns: minmax(0, 1fr); }
+  .ledger li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ledger .verdict { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 560px) { .flow { grid-template-columns: minmax(0, 1fr); } .lp-start { flex-direction: column; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene .slide { animation: none; transform: translateX(var(--rest)); }
+  .scene .det, .scene .chip { animation: none; opacity: 1; }
+  .scene .draw { animation: none; stroke-dashoffset: 0; }
+  .scene .dot-accept { animation: none; fill: #86d07a; }
+  .scene .dot-reject { animation: none; fill: #ee6b5e; }
+  .scene .mark-ok, .scene .mark-no { animation: none; opacity: 1; }
+  .scene .extra { display: none; }
+  .ribbon-track, .flow-dot, .led.on { animation: none; }
+  .flow-dot { display: none; }
+}
