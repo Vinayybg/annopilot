@@ -1,0 +1,37 @@
+number,annotation_id,class,image,first_rater
+1,3369,parrot,6f2d35bd5730e668.jpg,incorrect
+2,3337,boot,0768715f98bd7563.jpg,incorrect
+3,3341,parrot,183b38b50e5f05ef.jpg,incorrect
+4,3339,boot,1050b3c3f36090a3.jpg,incorrect
+5,3361,camera,484ea58fb9021cf0.jpg,correct
+6,3401,vehicle registration plate,ad10c7d29f111692.jpg,correct
+7,3358,hamburger,3e7cd1bd017f5919.jpg,correct
+8,3412,hamburger,cb6cee09ed513c7d.jpg,correct
+9,3379,guitar,8197f7ca335b294a.jpg,incorrect
+10,3396,parrot,98da3285b4311352.jpg,correct
+11,3357,vehicle registration plate,3d05caf4f2886553.jpg,correct
+12,3368,parrot,6e58d8b2c269091b.jpg,incorrect
+13,3346,hamburger,21fc4e8315a8857b.jpg,incorrect
+14,3363,parrot,58bb116b80019307.jpg,correct
+15,3424,vehicle registration plate,ea094128bdca69cd.jpg,correct
+16,3422,parrot,e33c707d217e3778.jpg,incorrect
+17,3402,guitar,b2e3d40273f8da5b.jpg,correct
+18,3364,guitar,602bd54889b3158b.jpg,incorrect
+19,3416,guitar,d8241d4c97b7bdc7.jpg,correct
+20,3371,vehicle registration plate,71df582bfb39b541.jpg,correct
+21,3348,vehicle registration plate,2c8009fda5f04cb2.jpg,correct
+22,3430,hamburger,f24ca937211d91af.jpg,correct
+23,3395,parrot,98da3285b4311352.jpg,correct
+24,3382,guitar,86fa28d162ee13dc.jpg,correct
+25,3400,guitar,a8b164235b631065.jpg,incorrect
+26,3428,vehicle registration plate,f1903b24f08c1216.jpg,incorrect
+27,3340,boot,1050b3c3f36090a3.jpg,incorrect
+28,3381,vehicle registration plate,851915865432c9b9.jpg,correct
+29,3398,camera,a7ec5be4f77a65a8.jpg,correct
+30,3427,vehicle registration plate,f1903b24f08c1216.jpg,correct
+31,3409,guitar,c431603fbfc7540d.jpg,incorrect
+32,3370,vehicle registration plate,71df582bfb39b541.jpg,correct
+33,3387,boot,8bd8604e0da78098.jpg,correct
+34,3421,camera,e0358db1ce71ea9e.jpg,incorrect
+35,3355,camera,35e49214017c6b2e.jpg,incorrect
+36,3429,boot,f1903b24f08c1216.jpg,incorrect
