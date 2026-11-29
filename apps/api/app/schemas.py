@@ -160,6 +160,17 @@ class ModelInfoOut(BaseModel):
     models: list[ModelEntryOut] = []
 
 
+class PointIn(BaseModel):
+    x: float
+    y: float
+
+
+class PointBoxOut(BaseModel):
+    model_name: str
+    bbox: Box
+    score: float
+
+
 class SuggestResult(BaseModel):
     model_name: str
     created: list[AnnotationOut]

@@ -26,6 +26,8 @@ export default function EditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pointMode, setPointMode] = useState(false);
+  const [pointing, setPointing] = useState(false);
   const [model, setModel] = useState<ModelChoice>(loadChoice);
   const [minScore, setMinScore] = useState<number>(loadMinScore);
   const minScoreRef = useRef(minScore);
@@ -34,6 +36,7 @@ export default function EditorPage() {
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
   const transformer = useRef<Konva.Transformer>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const clickAt = useRef<{ x: number; y: number } | null>(null);
   const panning = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const visible = useMemo(() => annotations.filter((a) => isShown(a, minScore)), [annotations, minScore]);
@@ -233,7 +236,8 @@ export default function EditorPage() {
         setSelected(null);
         setDraft(null);
         dragStart.current = null;
-      } else if (e.key === "n") void goReview();
+      } else if (e.key === "b") setPointMode((m) => !m);
+      else if (e.key === "n") void goReview();
       else if (e.key === "ArrowRight" || e.key === "d") go(1);
       else if (e.key === "ArrowLeft" || e.key === "a") go(-1);
       else if (/^[1-9]$/.test(e.key)) {
@@ -262,7 +266,10 @@ export default function EditorPage() {
     if (e.target !== stage && e.target.className !== "Image") return;
     setSelected(null);
     const pt = imagePoint(stage);
-    if (pt && activeClass !== null) dragStart.current = pt;
+    if (pt && activeClass !== null) {
+      dragStart.current = pt;
+      clickAt.current = pt;
+    }
   };
 
   const onMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
@@ -278,14 +285,44 @@ export default function EditorPage() {
     if (pt) setDraft(boxFromPoints(dragStart.current, pt));
   };
 
+  // Click-to-box: a click (no drag) on an object asks the model for a tight box around it.
+  const pointToBox = async (at: { x: number; y: number }) => {
+    if (activeClass === null || !image) return;
+    setPointing(true);
+    setError(null);
+    setNotice("Finding the object… (the first click on an image takes a few seconds)");
+    try {
+      const found = await api.pointBox(imageId, at.x, at.y);
+      const box = clampBox(found.bbox, image.width, image.height, 1);
+      if (!box) {
+        setNotice("No object found there. Click on the object, or drag to draw a box.");
+        return;
+      }
+      const created = await api.createAnnotation(imageId, { class_id: activeClass, bbox: box });
+      setAnnotations((a) => [...a, created]);
+      setSelected(created.id);
+      setNotice(null);
+    } catch (err) {
+      setNotice(null);
+      setError((err as Error).message);
+    } finally {
+      setPointing(false);
+    }
+  };
+
   const onMouseUp = async () => {
     panning.current = null;
     const box = draft;
+    const click = clickAt.current;
+    clickAt.current = null;
     dragStart.current = null;
     setDraft(null);
-    if (!box || !image || activeClass === null) return;
-    const clamped = clampBox(box, image.width, image.height, 4 / view.scale);
-    if (!clamped) return;
+    if (!image || activeClass === null) return;
+    const clamped = box ? clampBox(box, image.width, image.height, 4 / view.scale) : null;
+    if (!clamped) {
+      if (pointMode && click && !pointing) await pointToBox(click);
+      return;
+    }
     try {
       const created = await api.createAnnotation(imageId, { class_id: activeClass, bbox: clamped });
       setAnnotations((a) => [...a, created]);
@@ -348,6 +385,14 @@ export default function EditorPage() {
         </span>
         <span className="spacer" />
         <ModelSelect value={model} onChange={setModel} disabled={suggesting} />
+        <button
+          className={pointMode ? "on" : ""}
+          onClick={() => setPointMode((m) => !m)}
+          title="Click an object to get a box around it (B). Dragging still draws a box."
+          aria-pressed={pointMode}
+        >
+          Click to box
+        </button>
         <button className="primary" onClick={() => void suggest()} disabled={suggesting}>
           {suggesting ? "Detecting…" : "Suggest boxes"}
         </button>
@@ -399,11 +444,12 @@ export default function EditorPage() {
             <kbd>Enter</kbd> accept · <kbd>Del</kbd> reject<br />
             <kbd>1</kbd>–<kbd>9</kbd> label · <kbd>N</kbd> next to review<br />
             <kbd>A</kbd> <kbd>D</kbd> previous / next image<br />
+            <kbd>B</kbd> click-to-box on / off<br />
             Drag to draw · wheel to zoom · shift-drag to pan
           </p>
         </aside>
         <div className="stage-wrap" ref={wrap} onContextMenu={(e) => e.preventDefault()}>
-          {suggesting && <div className="scan" />}
+          {(suggesting || pointing) && <div className="scan" />}
           {notice && <div className="notice">{notice}</div>}
           {error && <div className="notice error">{error}</div>}
           <div className="zoom-ctl">
@@ -420,7 +466,7 @@ export default function EditorPage() {
             onMouseMove={onMouseMove}
             onMouseUp={() => void onMouseUp()}
             onWheel={onWheel}
-            style={{ cursor: activeClass === null ? "default" : "crosshair" }}
+            style={{ cursor: activeClass === null ? "default" : pointMode ? "cell" : "crosshair" }}
           >
             <Layer>
               {bitmap && <KImage image={bitmap} width={image.width} height={image.height} />}

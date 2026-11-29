@@ -8,10 +8,24 @@ from app import geometry, prediction_cache
 from app.conformal import suppress_overlaps
 from app.db import get_db
 from app.model_choice import ModelChoiceError, choose
-from app.model_client import ModelClient, ModelInfo, ModelUnavailable, get_model_client
+from app.model_client import (
+    ModelClient,
+    ModelInfo,
+    ModelUnavailable,
+    NoObjectFound,
+    get_model_client,
+)
 from app.models import Annotation, Image, LabelClass, Project
 from app.routers.annotations import _log, serialize
-from app.schemas import ClassOut, ModelEntryOut, ModelInfoOut, SuggestResult
+from app.schemas import (
+    Box,
+    ClassOut,
+    ModelEntryOut,
+    ModelInfoOut,
+    PointBoxOut,
+    PointIn,
+    SuggestResult,
+)
 from app.storage import Storage, get_storage
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -173,3 +187,33 @@ def suggest(
         _log(db, image, a.id, "create", {"after": o.model_dump(mode="json")})
     db.commit()
     return SuggestResult(model_name=model_name, created=out, unmapped=unmapped)
+
+
+@router.post("/images/{image_id}/point-box", response_model=PointBoxOut)
+def point_box(
+    image_id: int, point: PointIn, db: DbSession, storage: StorageDep, model: ModelDep
+) -> PointBoxOut:
+    """Box around the object at a clicked point. Nothing is stored: the editor shows the box and
+    the person saves it like a drawn one (a click is a deliberate action, the box is checked on
+    screen), so it counts as human-made."""
+    image = db.get(Image, image_id)
+    if image is None:
+        raise HTTPException(404, "Image not found")
+    if not (0 <= point.x < image.width and 0 <= point.y < image.height):
+        raise HTTPException(422, "The point is outside the image")
+    path = storage.image_path(image.project_id, image.sha256, image.ext)
+    try:
+        name, (x, y, w, h), score = model.segment(
+            image.filename, path.read_bytes(), point.x, point.y
+        )
+    except NoObjectFound as exc:
+        raise HTTPException(404, "No object found at this point") from exc
+    except ModelUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    try:
+        x, y, w, h = geometry.clamp_box(x, y, w, h, image.width, image.height)
+    except geometry.GeometryError as exc:
+        raise HTTPException(404, "No object found at this point") from exc
+    return PointBoxOut(
+        model_name=name, bbox=Box(x=x, y=y, w=w, h=h), score=min(max(score, 0.0), 1.0)
+    )

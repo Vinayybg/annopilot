@@ -140,3 +140,9 @@ export interface EffortSummary {
   assisted_seconds: number;
   saved_share: number | null;
 }
+
+export interface PointBox {
+  model_name: string;
+  bbox: Box;
+  score: number;
+}

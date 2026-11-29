@@ -200,8 +200,8 @@ export default function ProjectPage() {
               <input value={className} onChange={(e) => setClassName(e.target.value)} placeholder="e.g. bottle, red car, crack" aria-label="New label" />
               <button type="submit">Add label</button>
             </form>
-            <button type="button" className="ghost" onClick={() => void importClasses()} title="Add the nine litter classes the specialist detector was trained on">
-              Add the specialist's litter labels
+            <button type="button" className="ghost" onClick={() => void importClasses()} title="Add the labels the trained specialist detector knows">
+              Add the specialist's labels
             </button>
           </Frame>
 

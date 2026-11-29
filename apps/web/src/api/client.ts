@@ -11,6 +11,7 @@ import type {
   ModelInfo,
   Project,
   ReviewItem,
+  PointBox,
   SuggestResult,
   UploadResult,
 } from "./types";
@@ -90,6 +91,8 @@ export const api = {
     request<SuggestResult>(`/images/${imageId}/suggest?threshold=${threshold}&model=${model}`, {
       method: "POST",
     }),
+  pointBox: (imageId: number, x: number, y: number) =>
+    request<PointBox>(`/images/${imageId}/point-box`, json("POST", { x, y })),
   deleteClass: (projectId: number, classId: number) =>
     request<void>(`/projects/${projectId}/classes/${classId}`, { method: "DELETE" }),
 

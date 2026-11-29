@@ -11,6 +11,10 @@ class ModelUnavailable(Exception):
     """The model service is down or has no model loaded."""
 
 
+class NoObjectFound(Exception):
+    """The click-to-box model found no object at the clicked point."""
+
+
 @dataclass(frozen=True)
 class Prediction:
     class_name: str
@@ -90,6 +94,29 @@ class ModelClient:
             for d in body["detections"]
         ]
         return body["model_name"], preds
+
+    def segment(
+        self, filename: str, data: bytes, x: float, y: float
+    ) -> tuple[str, tuple[float, float, float, float], float]:
+        """Box (x, y, w, h) around the object at pixel (x, y): (model name, box, quality)."""
+        try:
+            r = httpx.post(
+                f"{self.base_url}/segment",
+                params={"x": x, "y": y},
+                files={"file": (filename, data)},
+                timeout=self.timeout,
+            )
+        except httpx.HTTPError as exc:
+            raise ModelUnavailable("The model service is not reachable") from exc
+        if r.status_code == 404:
+            raise NoObjectFound()
+        if r.status_code == 503:
+            raise ModelUnavailable(r.json().get("detail", "Click-to-box is not available"))
+        if r.status_code != 200:
+            raise ModelUnavailable(f"The model service failed ({r.status_code})")
+        body = r.json()
+        b = body["bbox"]
+        return body["model_name"], (b["x"], b["y"], b["w"], b["h"]), body["score"]
 
 
 def get_model_client() -> ModelClient:

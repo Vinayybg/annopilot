@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -174,3 +176,74 @@ class CocoGeneralistDetector:
                 out.append(Detection(i, float(conf), *box))
         out.sort(key=lambda d: -d.score)
         return out
+
+
+def mask_box(mask) -> tuple[float, float, float, float] | None:
+    """Tight box (x, y, w, h) around the True pixels of a 2-D mask, or None if it is empty."""
+    import numpy as np
+
+    m = np.asarray(mask, dtype=bool)
+    rows = np.flatnonzero(m.any(axis=1))
+    cols = np.flatnonzero(m.any(axis=0))
+    if rows.size == 0 or cols.size == 0:
+        return None
+    x1, x2 = int(cols[0]), int(cols[-1]) + 1
+    y1, y2 = int(rows[0]), int(rows[-1]) + 1
+    return float(x1), float(y1), float(x2 - x1), float(y2 - y1)
+
+
+class SamPointer:
+    """Segment Anything (Apache-2.0): one click on an object gives a tight box around it.
+
+    SAM turns a point into masks; the box of the best-scoring mask is returned. The expensive
+    image embedding is kept for the last few images, so further clicks on the same image are fast.
+    """
+
+    CACHE_SIZE = 4
+
+    def __init__(self, model_id: str, device: str = "cpu") -> None:
+        import torch
+        from transformers import SamModel, SamProcessor
+
+        self._torch = torch
+        self._device = device
+        self._processor = SamProcessor.from_pretrained(model_id)
+        self._model = SamModel.from_pretrained(model_id).to(device).eval()
+        self.name = model_id.rsplit("/", 1)[-1]
+        self._embeddings: OrderedDict[str, object] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def box_at(
+        self, image: Image.Image, x: float, y: float, key: str
+    ) -> tuple[tuple[float, float, float, float], float] | None:
+        """((x, y, w, h), predicted mask quality) of the object at pixel (x, y), or None."""
+        torch = self._torch
+        image = image.convert("RGB")
+        with self._lock:
+            inputs = self._processor(
+                image, input_points=[[[float(x), float(y)]]], return_tensors="pt"
+            ).to(self._device)
+            emb = self._embeddings.get(key)
+            if emb is None:
+                with torch.no_grad():
+                    emb = self._model.get_image_embeddings(inputs["pixel_values"])
+                self._embeddings[key] = emb
+                while len(self._embeddings) > self.CACHE_SIZE:
+                    self._embeddings.popitem(last=False)
+            else:
+                self._embeddings.move_to_end(key)
+            inputs.pop("pixel_values", None)
+            inputs["image_embeddings"] = emb
+            with torch.no_grad():
+                out = self._model(**inputs, multimask_output=True)
+            masks = self._processor.image_processor.post_process_masks(
+                out.pred_masks.cpu(),
+                inputs["original_sizes"].cpu(),
+                inputs["reshaped_input_sizes"].cpu(),
+            )[0]
+            quality = out.iou_scores.cpu()[0, 0]
+            best = int(quality.argmax())
+            box = mask_box(masks[0, best].numpy())
+        if box is None:
+            return None
+        return box, float(quality[best])

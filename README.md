@@ -32,6 +32,8 @@ Open <http://localhost:8080>. The API health check is at <http://localhost:8080/
 
 ### Model weights
 
+**Click to box (Segment Anything).** In the editor, turn on **Click to box** (or press **B**), pick a class and click an object: the model service runs SAM (`facebook/sam-vit-base`, about 375 MB, downloaded on first use) with your click as the prompt and the tight box of the best mask becomes the annotation. Dragging still draws a box by hand. It works for any label, because the click, not the class name, tells the model what to box. Set `SEGMENT_MODEL` to another Hugging Face SAM id, or to an empty value to switch it off.
+
 **Open-vocabulary model (OWLv2).** Downloaded from Hugging Face the first time it is used (about 600 MB) and kept in a cache volume. The first suggestion after a fresh start therefore takes a few minutes; later ones take about 7 seconds per image on a laptop CPU. Set `OPENVOCAB_MODEL` to another Hugging Face id to change the model, or to an empty value to switch it off.
 
 **Specialist (RF-DETR).** The fine-tuned weights (135 MB, RF-DETR Large) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:
@@ -52,7 +54,7 @@ Without a network connection and without cached weights everything except the su
 
 ## Reproduce the evaluation
 
-The specialist weights were fine-tuned with `notebooks/train_rfdetr_taco.ipynb` (Kaggle, one T4 GPU; not part of the one-command workflow). The published weights are downloaded automatically, so training does not need to be repeated.
+The specialist weights were fine-tuned with `notebooks/train_rfdetr_taco.ipynb` (Kaggle, one T4 GPU; not part of the one-command workflow). The published weights are downloaded automatically, so training does not need to be repeated. The nine class names this checkpoint was trained on are configuration of the checkpoint (`MODEL_CLASSES` in `docker-compose.yml`), not code. The labels of every project are defined by the user, and the open-vocabulary model and the COCO generalist work with any label names.
 
 The numbers in the report come from these commands. They run inside the API container.
 

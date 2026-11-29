@@ -1,3 +1,4 @@
+import hashlib
 import io
 import logging
 import os
@@ -13,11 +14,6 @@ from .detector import Detector
 from .weights import resolve_checkpoint
 
 log = logging.getLogger("annopilot.model")
-
-# Order matters: index i here is class_id i in the training COCO export (category id i+1).
-DEFAULT_CLASSES = (
-    "bottle,cap_lid,can_metal,cup_container,carton_paper,bag_wrapper,cigarette,plastic_misc,other"
-)
 
 
 class BoxOut(BaseModel):
@@ -39,6 +35,14 @@ class PredictOut(BaseModel):
     width: int
     height: int
     detections: list[DetectionOut]
+
+
+class SegmentOut(BaseModel):
+    model_name: str
+    width: int
+    height: int
+    bbox: BoxOut
+    score: float
 
 
 class ModelEntry(BaseModel):
@@ -70,7 +74,13 @@ def load_detector() -> Detector | None:
         return None
     from .detector import RFDetrDetector
 
-    classes = [c.strip() for c in os.environ.get("MODEL_CLASSES", DEFAULT_CLASSES).split(",")]
+    # The class names a trained checkpoint knows are configuration of that checkpoint (set in
+    # docker-compose.yml for the shipped one), in training order: index i is class_id i of the
+    # training COCO export. Nothing about labels is fixed in the source code.
+    classes = [c.strip() for c in os.environ.get("MODEL_CLASSES", "").split(",") if c.strip()]
+    if not classes:
+        log.warning("MODEL_CLASSES is not set; the trained specialist is disabled.")
+        return None
     return RFDetrDetector(checkpoint, classes, os.environ.get("MODEL_DEVICE", "cpu"))
 
 
@@ -100,6 +110,35 @@ def get_openvocab(app: FastAPI) -> Detector | None:
                 raise HTTPException(503, detail) from exc
             app.state.openvocab = det
     return det
+
+
+_pointer_lock = threading.Lock()
+
+DEFAULT_SEGMENT = "facebook/sam-vit-base"
+
+
+def segment_id() -> str:
+    """Hugging Face id of the click-to-box model (SAM); an empty SEGMENT_MODEL disables it."""
+    return os.environ.get("SEGMENT_MODEL", DEFAULT_SEGMENT).strip()
+
+
+def get_pointer(app: FastAPI):
+    """The click-to-box model, loaded on first use (its weights are several hundred MB)."""
+    ptr = getattr(app.state, "pointer", None)
+    if ptr is not None or not segment_id():
+        return ptr
+    with _pointer_lock:
+        ptr = getattr(app.state, "pointer", None)
+        if ptr is None:
+            from .detector import SamPointer
+
+            try:
+                ptr = SamPointer(segment_id(), os.environ.get("MODEL_DEVICE", "cpu"))
+            except Exception as exc:  # noqa: BLE001 - e.g. no network for the first download
+                log.exception("Could not load the click-to-box model")
+                raise HTTPException(503, f"Click-to-box model could not be loaded: {exc}") from exc
+            app.state.pointer = ptr
+    return ptr
 
 
 _generalist_lock = threading.Lock()
@@ -138,6 +177,8 @@ async def lifespan(app: FastAPI):
         app.state.openvocab = None
     if not hasattr(app.state, "generalist"):
         app.state.generalist = None
+    if not hasattr(app.state, "pointer"):
+        app.state.pointer = None
     yield
 
 
@@ -230,4 +271,37 @@ async def predict(
             )
             for d in found
         ],
+    )
+
+
+@app.post("/segment", response_model=SegmentOut)
+async def segment(
+    request: Request,
+    file: Annotated[UploadFile, File()],
+    x: float,
+    y: float,
+):
+    """Tight box around the object at pixel (x, y), in the displayed (EXIF-rotated) frame."""
+    ptr = get_pointer(request.app)
+    if ptr is None:
+        raise HTTPException(503, "Click-to-box is disabled (SEGMENT_MODEL).")
+    data = await file.read()
+    try:
+        image = Image.open(io.BytesIO(data))
+        image.load()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(422, "Not a readable image") from exc
+    image = ImageOps.exif_transpose(image)
+    if not (0 <= x < image.width and 0 <= y < image.height):
+        raise HTTPException(422, "The point is outside the image")
+    found = ptr.box_at(image, x, y, hashlib.sha1(data).hexdigest())
+    if found is None:
+        raise HTTPException(404, "No object found at this point")
+    (bx, by, bw, bh), score = found
+    return SegmentOut(
+        model_name=ptr.name,
+        width=image.width,
+        height=image.height,
+        bbox=BoxOut(x=bx, y=by, w=bw, h=bh),
+        score=score,
     )

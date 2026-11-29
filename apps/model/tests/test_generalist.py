@@ -18,9 +18,17 @@ class FakeGeneralist:
 
 @pytest.mark.parametrize(
     ("label", "coco"),
-    [("car", "car"), ("Cars", "car"), ("traffic_light", "traffic light"), ("people", "person"),
-     ("bike", "bicycle"), ("sofa", "couch"), ("Teddy-Bear", "teddy bear"), ("crack", None),
-     ("cap_lid", None)],
+    [
+        ("car", "car"),
+        ("Cars", "car"),
+        ("traffic_light", "traffic light"),
+        ("people", "person"),
+        ("bike", "bicycle"),
+        ("sofa", "couch"),
+        ("Teddy-Bear", "teddy bear"),
+        ("crack", None),
+        ("cap_lid", None),
+    ],
 )
 def test_labels_map_to_coco(label, coco):
     assert to_coco(label) == coco
