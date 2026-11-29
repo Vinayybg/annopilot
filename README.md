@@ -159,7 +159,7 @@ Tests also run in GitHub Actions on every push: ruff, API tests, web tests, web 
 - The open-vocabulary model needs no training but is slower (about 7 s per image on a CPU) and weaker on vague or abstract label names; its quality depends on how well the label name describes the object.
 - Only bounding boxes are used in the editor and in the evaluation.
 - Conformal guarantees assume the calibration images look like the images you label. If your images differ from the calibration set, the real error can be higher; use the audit.
-- The user study had two participants (ten images per condition each). Assisted annotation was slower than manual annotation (76.4 versus 32.2 seconds per image) but found more of the reference objects; this is a description, not a significance test. See `reports/study_results.md`.
+- The user study had three participants (ten images per condition each; the first two used the earlier Small model, the third used the Large model). Assisted annotation was slower than manual annotation for all three (62.6 versus 28.4 seconds per image, pooled) but found more of the reference objects (recall 40.2% versus 32.2%); this is a description, not a significance test. See `reports/study_results.md`.
 
 ## License
 
