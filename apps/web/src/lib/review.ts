@@ -45,3 +45,10 @@ export function nextToReview(list: Annotation[], minScore: number, excludeId: nu
   const next = reviewOrder(list, minScore).find((a) => a.id !== excludeId);
   return next ? next.id : null;
 }
+
+/** Shown suggestions the model is sure about: score at or above the cutoff. */
+export function confident(list: Annotation[], minScore: number, cutoff: number): Annotation[] {
+  return reviewOrder(list, minScore).filter((a) => (a.score ?? 0) >= cutoff);
+}
+
+export const CONFIDENT_CUTOFF = 0.7;

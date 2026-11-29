@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Annotation } from "../api/types";
-import { clampScore, isShown, nextToReview, reviewOrder } from "./review";
+import { clampScore, confident, isShown, nextToReview, reviewOrder } from "./review";
 
 function ann(id: number, status: Annotation["status"], score: number | null): Annotation {
   return {
@@ -45,5 +45,11 @@ describe("review helpers", () => {
   it("keeps the score in a sensible range", () => {
     expect(clampScore(-1)).toBe(0);
     expect(clampScore(5)).toBe(0.9);
+  });
+
+  it("confident returns only shown suggestions at or above the cutoff", () => {
+    const list = [ann(1, "proposed", 0.9), ann(2, "proposed", 0.7), ann(3, "proposed", 0.5), ann(4, "accepted", 0.95), ann(5, "proposed", 0.2)];
+    expect(confident(list, 0.3, 0.7).map((a) => a.id)).toEqual([1, 2]);
+    expect(confident(list, 0.8, 0.7).map((a) => a.id)).toEqual([1]);
   });
 });

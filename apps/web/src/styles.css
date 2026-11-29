@@ -357,3 +357,50 @@ button.primary:hover:not(:disabled), .btn:not(.secondary):hover { background: li
 .rail h4 .num { margin-left: auto; }
 .rail h4::before { align-self: center; }
 .editor-bar { font-size: 0.82rem; } .editor-bar button { font-size: 0.82rem; }
+
+/* editor: tool strip, adjust popover, shortcuts modal */
+.toolstrip { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 0.9rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--line); }
+.tool { width: 34px; height: 34px; padding: 0; border-radius: var(--radius-lg); background: var(--panel); }
+.tool svg { width: 17px; height: 17px; }
+.tool .q { font: 600 0.95rem var(--font-data); }
+.tool.on { border-color: var(--p2); color: var(--p2); background: color-mix(in srgb, var(--p2) 12%, var(--panel)); }
+button.confident { border-color: var(--p3); color: var(--p3); background: color-mix(in srgb, var(--p3) 12%, var(--raised)); }
+.adjust { position: absolute; left: 0.8rem; bottom: 0.8rem; z-index: 4; width: 15rem; padding: 0.8rem 0.9rem; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 18px 40px -20px #000; display: grid; gap: 0.6rem; }
+.adjust-head { display: flex; justify-content: space-between; align-items: center; }
+.adjust label { display: grid; gap: 0.2rem; font-size: 0.82rem; }
+.adjust label > span { display: flex; justify-content: space-between; }
+.adjust input[type="range"] { width: 100%; }
+.modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #05070acc; backdrop-filter: blur(3px); }
+.modal { width: min(34rem, 92vw); padding: 1.1rem 1.3rem 1.3rem; background: var(--panel); border: 1px solid var(--line-strong); border-top: 3px solid var(--p2); border-radius: var(--radius-lg); animation: row-in 0.2s var(--ease); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.keys-grid { margin: 0; display: grid; gap: 0.3rem; }
+.keys-grid > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0.6rem; background: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); }
+.keys-grid dt { color: #c5cbd0; }
+.keys-grid dd { margin: 0; display: flex; gap: 0.25rem; }
+
+/* project page filters, features diagram */
+.grid-tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; margin-top: 0.9rem; }
+.pills { display: flex; gap: 0.35rem; }
+.pills button { border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.88rem; }
+.pills button.on { border-color: var(--p2); color: var(--p2); background: color-mix(in srgb, var(--p2) 12%, var(--raised)); }
+.grid-tools input[type="search"] { flex: 0 1 16rem; padding: 0.4rem 0.7rem; background: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--paper); font: inherit; }
+.thumb .badge { position: absolute; top: 6px; right: 6px; z-index: 2; min-width: 1.4rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--p4); color: #1b1303; font: 600 0.75rem var(--font-data); text-align: center; }
+.how { margin: 0 0 0.5rem; padding: 1rem 0; }
+.how svg { width: 100%; height: auto; max-height: 190px; }
+.flow-line-svg { stroke-width: 2.5; fill: none; stroke-dasharray: 6 6; animation: dashflow 1.4s linear infinite; }
+@keyframes dashflow { to { stroke-dashoffset: -24; } }
+
+/* project page: one tool at a time on the right, so nothing needs scrolling */
+.side-tabs { display: grid; gap: 0.8rem; align-content: start; }
+@media (min-width: 1280px) { .side-tabs { position: sticky; top: 4.2rem; } }
+.tabbar { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.3rem; background: var(--graphite); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.tab { flex: 1 1 auto; border-color: transparent; background: transparent; color: var(--fog); padding: 0.45rem 0.7rem; border-radius: var(--radius); font-weight: 500; position: relative; }
+.tab:hover:not(:disabled) { color: var(--paper); background: var(--raised); border-color: transparent; }
+.tab.on { color: var(--paper); background: color-mix(in srgb, var(--tc) 16%, var(--panel)); box-shadow: inset 0 -3px 0 var(--tc); }
+.tab .count { margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; background: color-mix(in srgb, var(--tc) 35%, transparent); color: var(--paper); font-size: 0.75rem; }
+.tabpanel[hidden] { display: none; }
+.tabpanel { display: grid; gap: 0.9rem; animation: row-in 0.25s var(--ease); }
+.tabpanel .frame { --c: var(--tc); }
+.tabbar { flex-wrap: nowrap; }
+.tab { padding: 0.45rem 0.35rem; font-size: 0.88rem; white-space: nowrap; }
+.tab .count { margin-left: 0.3rem; padding: 0 0.32rem; }

@@ -7,7 +7,7 @@ import EffortPanel from "../components/EffortPanel";
 import ReviewAuditPanel from "../components/ReviewAuditPanel";
 import CountUp from "../components/CountUp";
 import Frame from "../components/Frame";
-import type { Certificate, ImageItem, Project } from "../api/types";
+import type { Certificate, ImageItem, Project, ReviewItem } from "../api/types";
 
 export default function ProjectPage() {
   const projectId = Number(useParams().projectId);
@@ -20,15 +20,21 @@ export default function ProjectPage() {
   const [busy, setBusy] = useState(false);
   const [cert, setCert] = useState<Certificate | null>(null);
   const [over, setOver] = useState(false);
+  const [queue, setQueue] = useState<ReviewItem[]>([]);
+  const [filter, setFilter] = useState<"all" | "review">("all");
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState<"labels" | "auto" | "review" | "quality" | "export">("labels");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [p, page, c] = await Promise.all([
+      const [p, page, c, q] = await Promise.all([
         api.getProject(projectId),
         api.listImages(projectId),
         api.exportPreview(projectId),
+        api.reviewQueue(projectId).catch(() => [] as ReviewItem[]),
       ]);
+      setQueue(q);
       setProject(p);
       setCert(c);
       setImages(page.items);
@@ -101,6 +107,9 @@ export default function ProjectPage() {
 
   if (!project) return <div className="page">{error ? <p className="error">{error}</p> : "Loading…"}</div>;
 
+  const waiting = new Map(queue.map((q) => [q.image_id, q.proposed]));
+  const needle = search.trim().toLowerCase();
+  const shown = images.filter((im) => (filter === "all" || waiting.has(im.id)) && (!needle || im.filename.toLowerCase().includes(needle)));
   const share = Math.round((cert?.human_verified_share ?? 0) * 100);
   const ready = cert !== null && cert.annotations > 0;
 
@@ -172,18 +181,49 @@ export default function ProjectPage() {
               />
             </div>
             {message && <p className="muted">{message}</p>}
+            <div className="grid-tools">
+              <div className="pills" role="group" aria-label="Filter images">
+                <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
+                  All <span className="num">{total}</span>
+                </button>
+                <button className={filter === "review" ? "on" : ""} onClick={() => setFilter("review")}>
+                  Needs review <span className="num">{queue.length}</span>
+                </button>
+              </div>
+              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by file name" aria-label="Search images by file name" />
+            </div>
             <div className="grid">
-              {images.map((im) => (
+              {shown.map((im) => (
                 <Link key={im.id} to={`/projects/${projectId}/images/${im.id}`} className="thumb" title={im.filename}>
                   <img src={api.thumbnailUrl(im.id)} alt={im.filename} loading="lazy" />
+                  {waiting.has(im.id) && <span className="badge">{waiting.get(im.id)}</span>}
                 </Link>
               ))}
             </div>
+            {shown.length === 0 && images.length > 0 && <p className="muted">No images match. Clear the search or choose All.</p>}
             {total > images.length && <p className="muted">Showing the first {images.length} images.</p>}
           </Frame>
         </div>
 
-        <div className="stack side-stack">
+        <div className="side-tabs">
+          <div className="tabbar" role="tablist" aria-label="Project tools">
+            {(
+              [
+                ["labels", "Labels", "#4363d8", project.classes.length],
+                ["auto", "Auto-label", "#f0b34a", null],
+                ["review", "Review", "#b04fd6", queue.reduce((n, q) => n + q.proposed, 0)],
+                ["quality", "Quality", "#f58231", null],
+                ["export", "Export", "#86d07a", null],
+              ] as const
+            ).map(([id, label, color, count]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} style={{ ["--tc" as string]: color }} onClick={() => setTab(id)}>
+                {label}
+                {count !== null && count > 0 && <span className="num count">{count}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="tabpanel" hidden={tab !== "labels"} style={{ ["--tc" as string]: "#4363d8" }}>
           <Frame>
             <h3>Labels</h3>
             <p className="muted">Use any words. The open-vocabulary model searches for exactly these.</p>
@@ -206,14 +246,22 @@ export default function ProjectPage() {
             </button>
           </Frame>
 
-          <AutoLabelPanel projectId={projectId} onDone={() => void reload()} />
+          </div>
 
-          <ReviewAuditPanel key={cert?.annotations ?? 0} projectId={projectId} classes={project.classes} />
+          <div className="tabpanel" hidden={tab !== "auto"} style={{ ["--tc" as string]: "#f0b34a" }}>
+            <AutoLabelPanel projectId={projectId} onDone={() => void reload()} />
+          </div>
 
-          <EffortPanel key={cert?.annotations ?? 0} projectId={projectId} />
+          <div className="tabpanel" hidden={tab !== "review"} style={{ ["--tc" as string]: "#b04fd6" }}>
+            <ReviewAuditPanel key={cert?.annotations ?? 0} projectId={projectId} classes={project.classes} />
+          </div>
 
-          <DatasetCheckPanel key={cert?.annotations ?? 0} projectId={projectId} />
+          <div className="tabpanel" hidden={tab !== "quality"} style={{ ["--tc" as string]: "#f58231" }}>
+            <EffortPanel key={cert?.annotations ?? 0} projectId={projectId} />
+            <DatasetCheckPanel key={cert?.annotations ?? 0} projectId={projectId} />
+          </div>
 
+          <div className="tabpanel" hidden={tab !== "export"} style={{ ["--tc" as string]: "#86d07a" }}>
           <Frame>
             <h3>Export</h3>
             {ready ? (
@@ -247,6 +295,7 @@ export default function ProjectPage() {
               <p className="muted">Nothing to export yet. Accepted boxes appear here.</p>
             )}
           </Frame>
+          </div>
         </div>
       </div>
     </div>

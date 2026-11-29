@@ -7,7 +7,7 @@ import type { Annotation, AnnotationStatus, Box, ImageItem, Project } from "../a
 import ModelSelect, { loadChoice, type ModelChoice } from "../components/ModelSelect";
 import { History } from "../lib/history";
 import { boxFromPoints, clampBox, fitView, zoomAt, type View } from "../lib/geometry";
-import { clampScore, isShown, loadMinScore, nextToReview, saveMinScore } from "../lib/review";
+import { CONFIDENT_CUTOFF, clampScore, confident, isShown, loadMinScore, nextToReview, saveMinScore } from "../lib/review";
 
 export default function EditorPage() {
   const params = useParams();
@@ -37,6 +37,10 @@ export default function EditorPage() {
   const annRef = useRef<Annotation[]>([]);
   const [, setTick] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
+  const [showKeys, setShowKeys] = useState(false);
+  const [showAdjust, setShowAdjust] = useState(false);
+  const [adjust, setAdjust] = useState({ brightness: 100, contrast: 100, fill: 22 });
+  const imageLayer = useRef<Konva.Layer>(null);
 
   const wrap = useRef<HTMLDivElement>(null);
   const rects = useRef<Map<number, Konva.Rect>>(new Map());
@@ -130,6 +134,12 @@ export default function EditorPage() {
     transformer.current?.nodes(node ? [node] : []);
     transformer.current?.getLayer()?.batchDraw();
   }, [selected, annotations, view]);
+
+  // Brightness and contrast change only the picture, never the box colours.
+  useEffect(() => {
+    const el = imageLayer.current?.getNativeCanvasElement();
+    if (el) el.style.filter = `brightness(${adjust.brightness}%) contrast(${adjust.contrast}%)`;
+  }, [adjust.brightness, adjust.contrast, bitmap]);
 
   const go = useCallback(
     (delta: number) => {
@@ -273,8 +283,7 @@ export default function EditorPage() {
   );
 
   // Accepts every suggestion that is shown (at or above the minimum score); hidden ones stay untouched.
-  const acceptAll = useCallback(async () => {
-    const todo = annotations.filter((a) => a.status === "proposed" && isShown(a, minScoreRef.current));
+  const acceptMany = useCallback(async (todo: Annotation[]) => {
     const done: number[] = [];
     for (const a of todo) {
       replace(await api.updateAnnotation(a.id, { status: "accepted" }));
@@ -293,7 +302,14 @@ export default function EditorPage() {
       bump();
     }
     setSelected(null);
-  }, [annotations, replace]);
+  }, [replace]);
+
+  const acceptAll = useCallback(
+    () => acceptMany(annotations.filter((a) => a.status === "proposed" && isShown(a, minScoreRef.current))),
+    [annotations, acceptMany],
+  );
+  const confidentNow = useMemo(() => confident(annotations, minScore, CONFIDENT_CUTOFF), [annotations, minScore]);
+  const acceptConfident = useCallback(() => acceptMany(confidentNow), [confidentNow, acceptMany]);
 
   const changeMinScore = (v: number) => {
     const c = clampScore(v);
@@ -356,7 +372,11 @@ export default function EditorPage() {
       } else if (e.key === "Enter") {
         if (selected !== null) void accept(selected);
         else void acceptAll();
+      } else if (e.key === "?") {
+        setShowKeys((v) => !v);
       } else if (e.key === "Escape") {
+        setShowKeys(false);
+        setShowAdjust(false);
         setSelected(null);
         setDraft(null);
         dragStart.current = null;
@@ -536,6 +556,11 @@ export default function EditorPage() {
         <button onClick={() => void redo()} disabled={!hist.current.canRedo} title={hist.current.nextRedo ? `Redo: ${hist.current.nextRedo} (Ctrl+Y)` : "Nothing to redo"}>
           Redo
         </button>
+        {confidentNow.length > 0 && (
+          <button className="confident" onClick={() => void acceptConfident()} title={`Accept the ${confidentNow.length} suggestion(s) scoring ${Math.round(CONFIDENT_CUTOFF * 100)}% or more`}>
+            Accept ≥{Math.round(CONFIDENT_CUTOFF * 100)}% ({confidentNow.length})
+          </button>
+        )}
         <button onClick={() => void goReview()} title="Jump to the next image with suggestions (N)">
           Next to review →
         </button>
@@ -548,6 +573,26 @@ export default function EditorPage() {
               </header>
       <div className="editor-body">
         <aside className="rail left">
+          <div className="toolstrip" role="toolbar" aria-label="Tools">
+            <button className={!pointMode ? "tool on" : "tool"} onClick={() => setPointMode(false)} title="Draw boxes by dragging" aria-pressed={!pointMode}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="16" height="16" rx="2" strokeDasharray="3 3" /><circle cx="4" cy="4" r="1.6" fill="currentColor" /><circle cx="20" cy="20" r="1.6" fill="currentColor" /></svg>
+            </button>
+            <button className={pointMode ? "tool on" : "tool"} onClick={() => setPointMode(true)} title="Click to box (B)" aria-pressed={pointMode}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" /></svg>
+            </button>
+            <button className="tool" onClick={() => void undo()} disabled={!hist.current.canUndo} title="Undo (Ctrl+Z)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
+            </button>
+            <button className="tool" onClick={() => void redo()} disabled={!hist.current.canRedo} title="Redo (Ctrl+Y)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></svg>
+            </button>
+            <button className={showAdjust ? "tool on" : "tool"} onClick={() => setShowAdjust((v) => !v)} title="Brightness, contrast and box fill" aria-pressed={showAdjust}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg>
+            </button>
+            <button className="tool" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
+              <span className="q">?</span>
+            </button>
+          </div>
           <h4>Labels</h4>
           {project.classes.length === 0 && <p className="muted">Add labels on the project page first.</p>}
           <ul className="class-list">
@@ -587,6 +632,30 @@ export default function EditorPage() {
               </div>
             );
           })()}
+          {showAdjust && (
+            <div className="adjust">
+              <div className="adjust-head">
+                <b>Canvas display</b>
+                <button className="ghost" onClick={() => setAdjust({ brightness: 100, contrast: 100, fill: 22 })}>
+                  Reset
+                </button>
+              </div>
+              {(
+                [
+                  ["Brightness", "brightness", 50, 175],
+                  ["Contrast", "contrast", 50, 175],
+                  ["Box fill", "fill", 0, 60],
+                ] as const
+              ).map(([label, key, min, max]) => (
+                <label key={key}>
+                  <span>
+                    {label} <span className="num">{adjust[key]}%</span>
+                  </span>
+                  <input type="range" min={min} max={max} value={adjust[key]} onChange={(e) => setAdjust((a) => ({ ...a, [key]: Number(e.target.value) }))} />
+                </label>
+              ))}
+            </div>
+          )}
           {notice && <div className="notice">{notice}</div>}
           {error && <div className="notice error">{error}</div>}
           <div className="zoom-ctl">
@@ -605,8 +674,10 @@ export default function EditorPage() {
             onWheel={onWheel}
             style={{ cursor: activeClass === null ? "default" : pointMode ? "cell" : "crosshair" }}
           >
-            <Layer>
+            <Layer ref={imageLayer} listening={false}>
               {bitmap && <KImage image={bitmap} width={image.width} height={image.height} />}
+            </Layer>
+            <Layer>
               {visible.map((a) => (
                 <Rect
                   key={a.id}
@@ -621,7 +692,7 @@ export default function EditorPage() {
                   stroke={colorOf(a.class_id)}
                   strokeWidth={2 / view.scale}
                   strokeScaleEnabled={false}
-                  fill={colorOf(a.class_id) + (a.id === selected ? "44" : "22")}
+                  fill={colorOf(a.class_id) + Math.round((adjust.fill + (a.id === selected ? 12 : 0)) * 2.55).toString(16).padStart(2, "0")}
                   dash={a.status === "proposed" ? [6 / view.scale, 4 / view.scale] : undefined}
                   draggable
                   onMouseEnter={() => setHover(a.id)}
@@ -716,6 +787,43 @@ export default function EditorPage() {
           </Link>
         ))}
       </nav>
+      {showKeys && (
+        <div className="modal-back" onClick={() => setShowKeys(false)}>
+          <div className="modal" role="dialog" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Keyboard shortcuts</h3>
+              <button className="ghost" onClick={() => setShowKeys(false)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <dl className="keys-grid">
+              {[
+                ["Draw a box", "drag"],
+                ["Click to box on / off", "B"],
+                ["Set the label", "1 to 9"],
+                ["Accept the selected box", "Enter"],
+                ["Reject or delete", "Delete"],
+                ["Next image with suggestions", "N"],
+                ["Previous / next image", "A  D"],
+                ["Undo / redo", "Ctrl+Z  Ctrl+Y"],
+                ["Zoom", "mouse wheel"],
+                ["Pan", "Shift + drag"],
+                ["Deselect, close panels", "Esc"],
+                ["Show this list", "?"],
+              ].map(([what, keys]) => (
+                <div key={what}>
+                  <dt>{what}</dt>
+                  <dd>
+                    {keys.split("  ").map((k) => (
+                      <kbd key={k}>{k}</kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

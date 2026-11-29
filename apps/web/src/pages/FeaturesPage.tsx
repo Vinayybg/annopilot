@@ -3,6 +3,15 @@ import { Link } from "react-router-dom";
 type Feature = { name: string; text: string; where: string; keys?: string[] };
 type Group = { title: string; lead: string; color: string; items: Feature[] };
 
+const FLOW: [string, string, string][] = [
+  ["Upload", "your images,", "#4363d8"],
+  ["Suggest", "model proposes", "#46f0f0"],
+  ["Review", "you accept or fix", "#f0b34a"],
+  ["Audit", "measure the errors", "#b04fd6"],
+  ["Export", "COCO, YOLO, VOC", "#86d07a"],
+];
+const FLOW_SUB = ["duplicates removed", "boxes per label", "keyboard or mouse", "95% interval", "with certificate"];
+
 const GROUPS: Group[] = [
   {
     title: "Label faster",
@@ -13,6 +22,9 @@ const GROUPS: Group[] = [
       { name: "Trained specialist", text: "A fine-tuned RF-DETR model for litter is more accurate on the classes it knows. Auto mode uses it only when it knows every label in the project.", where: "Editor, model menu" },
       { name: "Click to box", text: "Click an object and Segment Anything, running locally, returns a tight box. You still choose the label.", where: "Editor, Click to box", keys: ["B"] },
       { name: "Undo and redo", text: "Every box you draw, move, relabel, accept, reject or delete can be undone and redone, up to 100 steps per image.", where: "Editor, top bar", keys: ["Ctrl+Z", "Ctrl+Y"] },
+      { name: "Find and filter images", text: "Search the project's images by file name, or show only the ones that still have suggestions waiting. A badge on each image shows how many.", where: "Project page, Images" },
+      { name: "Display controls", text: "Raise brightness or contrast to see faint objects and change how filled the boxes look, without touching the saved image. Press ? for every shortcut.", where: "Editor, left side", keys: ["?"] },
+      { name: "Accept confident suggestions", text: "One click accepts every suggestion scoring 70% or more, and a single Undo brings them all back.", where: "Editor, top bar" },
       { name: "Filmstrip", text: "All images in the project run along the bottom of the editor. Click one to jump to it; the current image is highlighted.", where: "Editor, bottom" },
       { name: "Keyboard review", text: "Accept a suggestion, reject it, set the class and move between images without touching the mouse.", where: "Editor", keys: ["Enter", "Delete", "1-9", "A", "D", "N"] },
     ],
@@ -53,6 +65,23 @@ export default function FeaturesPage() {
           Open workspace
         </Link>
       </div>
+
+      <section className="how" aria-label="How a session flows">
+        <svg viewBox="0 0 1000 150" role="img" aria-label="Upload, suggest, review, audit, export">
+          {[0, 1, 2, 3].map((i) => (
+            <path key={i} d={`M ${i * 200 + 150} 75 L ${i * 200 + 230} 75`} className="flow-line-svg" stroke={FLOW[i][2]} />
+          ))}
+          {FLOW.map(([t, d, c], i) => (
+            <g key={t} transform={`translate(${i * 200 + 10} 20)`}>
+              <rect width="140" height="110" rx="10" fill="#161b20" stroke={c} strokeWidth="2" />
+              <rect width="140" height="6" rx="3" fill={c} />
+              <text x="70" y="48" textAnchor="middle" fill={c} fontSize="19" fontWeight="600">{t}</text>
+              <text x="70" y="74" textAnchor="middle" fill="#8b949b" fontSize="12">{d}</text>
+              <text x="70" y="92" textAnchor="middle" fill="#8b949b" fontSize="12">{FLOW_SUB[i]}</text>
+            </g>
+          ))}
+        </svg>
+      </section>
 
       {GROUPS.map((g) => (
         <section key={g.title} className="fgroup" style={{ ["--c" as string]: g.color }}>
