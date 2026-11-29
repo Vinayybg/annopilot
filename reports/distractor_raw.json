@@ -1,0 +1,1481 @@
+[
+ {
+  "annotation": 3407,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.5846062302589417,
+  "bbox": [
+   6.2645263671875,
+   34.559326171875,
+   661.3229370117188,
+   911.35400390625
+  ],
+  "image": "bbd9b237667a0945.jpg",
+  "overlapping": {
+   "boot": 0.5846062302589417
+  }
+ },
+ {
+  "annotation": 3390,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.7527682185173035,
+  "bbox": [
+   592.387939453125,
+   217.315185546875,
+   42.946533203125,
+   67.95950317382812
+  ],
+  "image": "903292bcc49dc7ed.jpg",
+  "overlapping": {
+   "parrot": 0.7527679204940796
+  }
+ },
+ {
+  "annotation": 3379,
+  "verdict": "incorrect",
+  "class": "guitar",
+  "score": 0.8378362655639648,
+  "bbox": [
+   216.335693359375,
+   0.0410308837890625,
+   214.0999755859375,
+   415.76646423339844
+  ],
+  "image": "8197f7ca335b294a.jpg",
+  "overlapping": {
+   "guitar": 0.8378358483314514
+  }
+ },
+ {
+  "annotation": 3434,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6283606886863708,
+  "bbox": [
+   460.0159912109375,
+   79.23150634765625,
+   485.6695556640625,
+   463.31793212890625
+  ],
+  "image": "f701a087f507f731.jpg",
+  "overlapping": {
+   "boot": 0.6283597946166992
+  }
+ },
+ {
+  "annotation": 3409,
+  "verdict": "incorrect",
+  "class": "guitar",
+  "score": 0.6615434288978577,
+  "bbox": [
+   59.7264404296875,
+   91.10025024414062,
+   771.3894653320312,
+   540.3123474121094
+  ],
+  "image": "c431603fbfc7540d.jpg",
+  "overlapping": {
+   "guitar": 0.6615435481071472
+  }
+ },
+ {
+  "annotation": 3417,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.4423159062862396,
+  "bbox": [
+   534.1439208984375,
+   367.13946533203125,
+   230.82080078125,
+   273.47869873046875
+  ],
+  "image": "d8241d4c97b7bdc7.jpg",
+  "overlapping": {
+   "boot": 0.44231507182121277
+  }
+ },
+ {
+  "annotation": 3395,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.6453333497047424,
+  "bbox": [
+   408.1510009765625,
+   139.83816528320312,
+   519.3685302734375,
+   540.1618347167969
+  ],
+  "image": "98da3285b4311352.jpg",
+  "overlapping": {
+   "parrot": 0.6453333497047424
+  }
+ },
+ {
+  "annotation": 3337,
+  "verdict": "incorrect",
+  "class": "boot",
+  "score": 0.48751452565193176,
+  "bbox": [
+   476.856201171875,
+   267.12518310546875,
+   362.9569091796875,
+   313.6142578125
+  ],
+  "image": "0768715f98bd7563.jpg",
+  "overlapping": {
+   "boot": 0.48751452565193176
+  }
+ },
+ {
+  "annotation": 3429,
+  "verdict": "incorrect",
+  "class": "boot",
+  "score": 0.41012951731681824,
+  "bbox": [
+   838.0924682617188,
+   520.3502197265625,
+   77.86981201171875,
+   178.67437744140625
+  ],
+  "image": "f1903b24f08c1216.jpg",
+  "overlapping": {
+   "boot": 0.41012951731681824
+  }
+ },
+ {
+  "annotation": 3401,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6056197881698608,
+  "bbox": [
+   764.298095703125,
+   588.7529907226562,
+   123.0111083984375,
+   47.693115234375
+  ],
+  "image": "ad10c7d29f111692.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.6056197881698608
+  }
+ },
+ {
+  "annotation": 3396,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.5968278646469116,
+  "bbox": [
+   3.6797637939453125,
+   12.59674072265625,
+   490.8350067138672,
+   667.4032592773438
+  ],
+  "image": "98da3285b4311352.jpg",
+  "overlapping": {
+   "parrot": 0.5968282222747803
+  }
+ },
+ {
+  "annotation": 3357,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6011144518852234,
+  "bbox": [
+   131.102783203125,
+   296.0714416503906,
+   65.19906616210938,
+   45.47979736328125
+  ],
+  "image": "3d05caf4f2886553.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.6011139750480652
+  }
+ },
+ {
+  "annotation": 3393,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.5902950167655945,
+  "bbox": [
+   141.41497802734375,
+   5.98687744140625,
+   1904.2100219726562,
+   1430.4896850585938
+  ],
+  "image": "93ff8fc106d9e401.jpg",
+  "overlapping": {
+   "sandwich": 0.6366627216339111
+  }
+ },
+ {
+  "annotation": 3424,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.5684906244277954,
+  "bbox": [
+   650.4328002929688,
+   341.73516845703125,
+   93.277587890625,
+   56.30731201171875
+  ],
+  "image": "ea094128bdca69cd.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.568490743637085
+  }
+ },
+ {
+  "annotation": 3340,
+  "verdict": "incorrect",
+  "class": "boot",
+  "score": 0.44189968705177307,
+  "bbox": [
+   437.63775634765625,
+   491.46087646484375,
+   511.7835693359375,
+   259.332275390625
+  ],
+  "image": "1050b3c3f36090a3.jpg",
+  "overlapping": {
+   "boot": 0.4418993890285492
+  }
+ },
+ {
+  "annotation": 3330,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.7110956907272339,
+  "bbox": [
+   86.0218505859375,
+   15.798095703125,
+   834.7168579101562,
+   721.0938720703125
+  ],
+  "image": "05544d84d21af1c1.jpg",
+  "overlapping": {
+   "camera": 0.7110949754714966
+  }
+ },
+ {
+  "annotation": 3364,
+  "verdict": "incorrect",
+  "class": "guitar",
+  "score": 0.6093325614929199,
+  "bbox": [
+   196.7494354248047,
+   15.045867919921875,
+   453.0216827392578,
+   934.5605773925781
+  ],
+  "image": "602bd54889b3158b.jpg",
+  "overlapping": {
+   "guitar": 0.6093322038650513
+  }
+ },
+ {
+  "annotation": 3363,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.8483578562736511,
+  "bbox": [
+   330.48333740234375,
+   46.022186279296875,
+   638.63720703125,
+   634.9778137207031
+  ],
+  "image": "58bb116b80019307.jpg",
+  "overlapping": {
+   "parrot": 0.8483580946922302
+  }
+ },
+ {
+  "annotation": 3416,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.7450507283210754,
+  "bbox": [
+   297.19171142578125,
+   238.6879425048828,
+   491.1297607421875,
+   191.6897430419922
+  ],
+  "image": "d8241d4c97b7bdc7.jpg",
+  "overlapping": {
+   "guitar": 0.7450507283210754
+  }
+ },
+ {
+  "annotation": 3404,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.6526899933815002,
+  "bbox": [
+   78.83004760742188,
+   146.11846923828125,
+   514.6114807128906,
+   550.24755859375
+  ],
+  "image": "bb611e662b0333c0.jpg",
+  "overlapping": {
+   "camera": 0.6526894569396973
+  }
+ },
+ {
+  "annotation": 3375,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.5813237428665161,
+  "bbox": [
+   437.170166015625,
+   184.39288330078125,
+   247.829833984375,
+   168.7398681640625
+  ],
+  "image": "7c888d0d5fd5b56e.jpg",
+  "overlapping": {
+   "guitar": 0.5813228487968445
+  }
+ },
+ {
+  "annotation": 3430,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6201860308647156,
+  "bbox": [
+   225.00601196289062,
+   510.96527099609375,
+   237.65032958984375,
+   199.91064453125
+  ],
+  "image": "f24ca937211d91af.jpg",
+  "overlapping": {
+   "hamburger": 0.6201854348182678
+  }
+ },
+ {
+  "annotation": 3415,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6040446758270264,
+  "bbox": [
+   556.5458984375,
+   496.2344665527344,
+   117.8829345703125,
+   43.236907958984375
+  ],
+  "image": "d565d93637d4e76d.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.604044497013092
+  }
+ },
+ {
+  "annotation": 3433,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.8585851788520813,
+  "bbox": [
+   395.243896484375,
+   138.6004638671875,
+   449.04150390625,
+   544.38720703125
+  ],
+  "image": "f62028ce6f8c1c67.jpg",
+  "overlapping": {
+   "parrot": 0.8585852384567261
+  }
+ },
+ {
+  "annotation": 3397,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.46887463331222534,
+  "bbox": [
+   448.9160461425781,
+   335.12579345703125,
+   1404.7510681152344,
+   1315.2234497070312
+  ],
+  "image": "9e65ecd18cb2be06.jpg",
+  "overlapping": {
+   "hamburger": 0.46887385845184326
+  }
+ },
+ {
+  "annotation": 3381,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6028212904930115,
+  "bbox": [
+   704.8147583007812,
+   550.9948120117188,
+   137.94970703125,
+   104.4658203125
+  ],
+  "image": "851915865432c9b9.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.6028212904930115
+  }
+ },
+ {
+  "annotation": 3331,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.7685495615005493,
+  "bbox": [
+   449.3758850097656,
+   87.3585205078125,
+   557.6612243652344,
+   742.8094482421875
+  ],
+  "image": "05623fae2071cf99.jpg",
+  "overlapping": {
+   "boot": 0.7685502767562866
+  }
+ },
+ {
+  "annotation": 3422,
+  "verdict": "incorrect",
+  "class": "parrot",
+  "score": 0.8630339503288269,
+  "bbox": [
+   1.06121826171875,
+   0.0,
+   885.4320068359375,
+   678.0
+  ],
+  "image": "e33c707d217e3778.jpg",
+  "overlapping": {
+   "parrot": 0.8630341291427612,
+   "toucan": 0.26760149002075195
+  }
+ },
+ {
+  "annotation": 3374,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.6556911468505859,
+  "bbox": [
+   5.7650604248046875,
+   45.36836242675781,
+   178.05091857910156,
+   288.66209411621094
+  ],
+  "image": "7c888d0d5fd5b56e.jpg",
+  "overlapping": {
+   "guitar": 0.6556911468505859
+  }
+ },
+ {
+  "annotation": 3355,
+  "verdict": "incorrect",
+  "class": "camera",
+  "score": 0.44710537791252136,
+  "bbox": [
+   399.73248291015625,
+   413.7179870605469,
+   269.2998046875,
+   397.2723693847656
+  ],
+  "image": "35e49214017c6b2e.jpg",
+  "overlapping": {
+   "camera": 0.44710513949394226
+  }
+ },
+ {
+  "annotation": 3399,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.5981730818748474,
+  "bbox": [
+   211.71426391601562,
+   578.177001953125,
+   272.15106201171875,
+   413.394775390625
+  ],
+  "image": "a8b164235b631065.jpg",
+  "overlapping": {
+   "guitar": 0.5981728434562683
+  }
+ },
+ {
+  "annotation": 3391,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.684404730796814,
+  "bbox": [
+   199.2027587890625,
+   126.62837982177734,
+   71.27737426757812,
+   48.059165954589844
+  ],
+  "image": "903292bcc49dc7ed.jpg",
+  "overlapping": {
+   "parrot": 0.6844044327735901
+  }
+ },
+ {
+  "annotation": 3350,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.47002270817756653,
+  "bbox": [
+   29.1976318359375,
+   185.27880859375,
+   598.5814208984375,
+   735.0172119140625
+  ],
+  "image": "2cfc89609e8b0c28.jpg",
+  "overlapping": {
+   "boot": 0.47002270817756653
+  }
+ },
+ {
+  "annotation": 3414,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.6800193190574646,
+  "bbox": [
+   69.4647216796875,
+   57.842803955078125,
+   606.1281127929688,
+   846.6780700683594
+  ],
+  "image": "cdecd39b0b93f36c.jpg",
+  "overlapping": {
+   "parrot": 0.680018424987793
+  }
+ },
+ {
+  "annotation": 3398,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.7239905595779419,
+  "bbox": [
+   93.7733154296875,
+   230.8712158203125,
+   818.7965087890625,
+   518.2239379882812
+  ],
+  "image": "a7ec5be4f77a65a8.jpg",
+  "overlapping": {
+   "camera": 0.7239910364151001
+  }
+ },
+ {
+  "annotation": 3382,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.7925522923469543,
+  "bbox": [
+   62.496673583984375,
+   213.39486694335938,
+   961.5033264160156,
+   554.2219543457031
+  ],
+  "image": "86fa28d162ee13dc.jpg",
+  "overlapping": {
+   "guitar": 0.79255211353302
+  }
+ },
+ {
+  "annotation": 3372,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6019123196601868,
+  "bbox": [
+   218.04351806640625,
+   34.48858642578125,
+   703.7061767578125,
+   659.1234130859375
+  ],
+  "image": "75d869be38b6c2e7.jpg",
+  "overlapping": {
+   "hamburger": 0.6019123196601868,
+   "sandwich": 0.07248742878437042
+  }
+ },
+ {
+  "annotation": 3394,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.6866204738616943,
+  "bbox": [
+   50.628334045410156,
+   0.0,
+   1681.0297470092773,
+   1664.0
+  ],
+  "image": "955bff7a8787b56a.jpg",
+  "overlapping": {
+   "parrot": 0.6866204738616943
+  }
+ },
+ {
+  "annotation": 3335,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6427496671676636,
+  "bbox": [
+   399.7717590332031,
+   59.432830810546875,
+   433.3606872558594,
+   521.5217590332031
+  ],
+  "image": "0768715f98bd7563.jpg",
+  "overlapping": {
+   "boot": 0.6427494287490845
+  }
+ },
+ {
+  "annotation": 3383,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.7118020057678223,
+  "bbox": [
+   154.23281860351562,
+   174.96229553222656,
+   713.5801696777344,
+   470.93296813964844
+  ],
+  "image": "87d6225007a47c34.jpg",
+  "overlapping": {
+   "camera": 0.7118018865585327
+  }
+ },
+ {
+  "annotation": 3367,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.646235466003418,
+  "bbox": [
+   206.2683563232422,
+   32.6446533203125,
+   310.6753692626953,
+   951.8248291015625
+  ],
+  "image": "6d02c3a4f0fbe7d1.jpg",
+  "overlapping": {
+   "guitar": 0.646235466003418
+  }
+ },
+ {
+  "annotation": 3336,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.5045663714408875,
+  "bbox": [
+   157.31851196289062,
+   43.1275634765625,
+   605.4993591308594,
+   614.5628662109375
+  ],
+  "image": "0768715f98bd7563.jpg",
+  "overlapping": {
+   "boot": 0.5621211528778076
+  }
+ },
+ {
+  "annotation": 3346,
+  "verdict": "incorrect",
+  "class": "hamburger",
+  "score": 0.4545575678348541,
+  "bbox": [
+   73.0810546875,
+   2.4226531982421875,
+   740.0859375,
+   227.70643615722656
+  ],
+  "image": "21fc4e8315a8857b.jpg",
+  "overlapping": {
+   "sandwich": 0.6036348938941956,
+   "hamburger": 0.08218066394329071
+  }
+ },
+ {
+  "annotation": 3386,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.8878712058067322,
+  "bbox": [
+   185.41241455078125,
+   64.66156005859375,
+   388.95587158203125,
+   956.1654052734375
+  ],
+  "image": "8a5fa02ea9a10a3b.jpg",
+  "overlapping": {
+   "parrot": 0.8878715634346008
+  }
+ },
+ {
+  "annotation": 3427,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.4158061444759369,
+  "bbox": [
+   507.077880859375,
+   706.3159790039062,
+   128.3431396484375,
+   30.08819580078125
+  ],
+  "image": "f1903b24f08c1216.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.41580644249916077
+  }
+ },
+ {
+  "annotation": 3435,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.5216737985610962,
+  "bbox": [
+   96.16220092773438,
+   164.41726684570312,
+   633.1048889160156,
+   537.7997741699219
+  ],
+  "image": "f701a087f507f731.jpg",
+  "overlapping": {
+   "boot": 0.5216739773750305
+  }
+ },
+ {
+  "annotation": 3420,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.907992959022522,
+  "bbox": [
+   484.61444091796875,
+   109.07798767089844,
+   440.1019287109375,
+   440.6396026611328
+  ],
+  "image": "de4dd2da4758c4c0.jpg",
+  "overlapping": {
+   "parrot": 0.9079930186271667
+  }
+ },
+ {
+  "annotation": 3342,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6438822746276855,
+  "bbox": [
+   214.12655639648438,
+   24.74029541015625,
+   580.8941955566406,
+   576.6627807617188
+  ],
+  "image": "1b1d44dee7b4ed84.jpg",
+  "overlapping": {
+   "hamburger": 0.6438816785812378
+  }
+ },
+ {
+  "annotation": 3360,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6267881393432617,
+  "bbox": [
+   189.89895629882812,
+   298.033935546875,
+   554.0820007324219,
+   611.8795166015625
+  ],
+  "image": "43f3d79caf46169c.jpg",
+  "overlapping": {
+   "hamburger": 0.6267873048782349
+  }
+ },
+ {
+  "annotation": 3432,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6216514110565186,
+  "bbox": [
+   205.97213745117188,
+   226.63414001464844,
+   169.23858642578125,
+   46.31697082519531
+  ],
+  "image": "f5c2a80a21ddb78c.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.6216514110565186
+  }
+ },
+ {
+  "annotation": 3428,
+  "verdict": "incorrect",
+  "class": "vehicle registration plate",
+  "score": 0.4141807556152344,
+  "bbox": [
+   93.65129089355469,
+   616.8897705078125,
+   74.88047790527344,
+   103.52801513671875
+  ],
+  "image": "f1903b24f08c1216.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.4141807556152344
+  }
+ },
+ {
+  "annotation": 3412,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.5571030378341675,
+  "bbox": [
+   2.463287353515625,
+   23.11822509765625,
+   902.8985290527344,
+   743.5702514648438
+  ],
+  "image": "cb6cee09ed513c7d.jpg",
+  "overlapping": {
+   "sandwich": 0.6584762334823608,
+   "hamburger": 0.05354172736406326
+  }
+ },
+ {
+  "annotation": 3353,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.5572019219398499,
+  "bbox": [
+   203.48199462890625,
+   240.11068725585938,
+   648.779541015625,
+   525.7601623535156
+  ],
+  "image": "32be46efa868b45a.jpg",
+  "overlapping": {
+   "sandwich": 0.6732251048088074
+  }
+ },
+ {
+  "annotation": 3359,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.8126101493835449,
+  "bbox": [
+   140.65658569335938,
+   165.18536376953125,
+   338.9741516113281,
+   186.104736328125
+  ],
+  "image": "43d3e75d8266c4b6.jpg",
+  "overlapping": {
+   "camera": 0.812610387802124
+  }
+ },
+ {
+  "annotation": 3341,
+  "verdict": "incorrect",
+  "class": "parrot",
+  "score": 0.8870320320129395,
+  "bbox": [
+   145.2397918701172,
+   325.61993408203125,
+   395.86024475097656,
+   651.247314453125
+  ],
+  "image": "183b38b50e5f05ef.jpg",
+  "overlapping": {
+   "parrot": 0.8870319724082947
+  }
+ },
+ {
+  "annotation": 3441,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.5751383900642395,
+  "bbox": [
+   42.01776123046875,
+   147.81405639648438,
+   895.1414184570312,
+   876.1859436035156
+  ],
+  "image": "fc89180adc5c7317.jpg",
+  "overlapping": {
+   "guitar": 0.5751381516456604
+  }
+ },
+ {
+  "annotation": 3354,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.5545365810394287,
+  "bbox": [
+   93.52334594726562,
+   71.3016357421875,
+   676.0782165527344,
+   915.53466796875
+  ],
+  "image": "35e49214017c6b2e.jpg",
+  "overlapping": {
+   "camera": 0.5545362234115601
+  }
+ },
+ {
+  "annotation": 3368,
+  "verdict": "incorrect",
+  "class": "parrot",
+  "score": 0.5988585352897644,
+  "bbox": [
+   180.720947265625,
+   97.55003356933594,
+   840.1881103515625,
+   477.8782501220703
+  ],
+  "image": "6e58d8b2c269091b.jpg",
+  "overlapping": {
+   "parrot": 0.5988587141036987
+  }
+ },
+ {
+  "annotation": 3361,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.6704486608505249,
+  "bbox": [
+   198.7760009765625,
+   144.38601684570312,
+   520.7984619140625,
+   338.1923828125
+  ],
+  "image": "484ea58fb9021cf0.jpg",
+  "overlapping": {
+   "camera": 0.6704491376876831
+  }
+ },
+ {
+  "annotation": 3338,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.7638044953346252,
+  "bbox": [
+   45.068511962890625,
+   93.79006958007812,
+   847.5110778808594,
+   894.1440124511719
+  ],
+  "image": "0efb27704a1150ac.jpg",
+  "overlapping": {
+   "boot": 0.7638038992881775
+  }
+ },
+ {
+  "annotation": 3385,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.5662146210670471,
+  "bbox": [
+   211.457763671875,
+   2.068939208984375,
+   768.802001953125,
+   1008.9869689941406
+  ],
+  "image": "894e4bc127342011.jpg",
+  "overlapping": {
+   "guitar": 0.5662146210670471
+  }
+ },
+ {
+  "annotation": 3410,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.5511043667793274,
+  "bbox": [
+   41.019073486328125,
+   109.88522338867188,
+   936.0790710449219,
+   681.7030334472656
+  ],
+  "image": "c6bb0312ecb1a019.jpg",
+  "overlapping": {
+   "camera": 0.5511036515235901
+  }
+ },
+ {
+  "annotation": 3348,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.49574005603790283,
+  "bbox": [
+   161.41441345214844,
+   367.517578125,
+   80.985107421875,
+   18.8056640625
+  ],
+  "image": "2c8009fda5f04cb2.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.49574005603790283
+  }
+ },
+ {
+  "annotation": 3425,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.665201723575592,
+  "bbox": [
+   0.7779350280761719,
+   73.65579986572266,
+   309.3200569152832,
+   537.7729110717773
+  ],
+  "image": "f0461d834f38999c.jpg",
+  "overlapping": {
+   "boot": 0.665201723575592
+  }
+ },
+ {
+  "annotation": 3392,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.6939861178398132,
+  "bbox": [
+   312.56817626953125,
+   73.41064453125,
+   444.836181640625,
+   374.2725830078125
+  ],
+  "image": "9151418a44240085.jpg",
+  "overlapping": {
+   "camera": 0.6939861178398132
+  }
+ },
+ {
+  "annotation": 3365,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.5816736817359924,
+  "bbox": [
+   288.7281494140625,
+   551.940673828125,
+   142.591064453125,
+   71.7698974609375
+  ],
+  "image": "6ca6aae3f153b841.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.5816735625267029
+  }
+ },
+ {
+  "annotation": 3332,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6789447069168091,
+  "bbox": [
+   43.321868896484375,
+   218.7159423828125,
+   369.40972900390625,
+   755.8602294921875
+  ],
+  "image": "05623fae2071cf99.jpg",
+  "overlapping": {
+   "boot": 0.6789447069168091
+  }
+ },
+ {
+  "annotation": 3343,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.5281622409820557,
+  "bbox": [
+   338.6408386230469,
+   385.7547607421875,
+   79.42034912109375,
+   132.972900390625
+  ],
+  "image": "1cf6caebeecb8503.jpg",
+  "overlapping": {
+   "boot": 0.5281619429588318
+  }
+ },
+ {
+  "annotation": 3378,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.4230831265449524,
+  "bbox": [
+   791.2974243164062,
+   503.39434814453125,
+   48.817138671875,
+   36.4564208984375
+  ],
+  "image": "7fc0fb6035bc06a6.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.42308348417282104
+  }
+ },
+ {
+  "annotation": 3369,
+  "verdict": "incorrect",
+  "class": "parrot",
+  "score": 0.5324315428733826,
+  "bbox": [
+   32.46453857421875,
+   196.11167907714844,
+   635.340576171875,
+   358.19898986816406
+  ],
+  "image": "6f2d35bd5730e668.jpg",
+  "overlapping": {
+   "parrot": 0.5324317812919617
+  }
+ },
+ {
+  "annotation": 3403,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.5759626626968384,
+  "bbox": [
+   170.6185302734375,
+   74.70669555664062,
+   844.946533203125,
+   692.2933044433594
+  ],
+  "image": "b74fed413febb2ec.jpg",
+  "overlapping": {
+   "parrot": 0.5759637355804443
+  }
+ },
+ {
+  "annotation": 3380,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.8009405136108398,
+  "bbox": [
+   5.032470703125,
+   10.2027587890625,
+   1009.8391723632812,
+   672.7972412109375
+  ],
+  "image": "83f1383e6b3dd1b3.jpg",
+  "overlapping": {
+   "guitar": 0.800940752029419
+  }
+ },
+ {
+  "annotation": 3400,
+  "verdict": "incorrect",
+  "class": "guitar",
+  "score": 0.427575021982193,
+  "bbox": [
+   150.15916442871094,
+   523.787109375,
+   270.7146759033203,
+   350.4083251953125
+  ],
+  "image": "a8b164235b631065.jpg",
+  "overlapping": {
+   "guitar": 0.4275747537612915
+  }
+ },
+ {
+  "annotation": 3349,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6332480907440186,
+  "bbox": [
+   248.15028381347656,
+   85.6529541015625,
+   482.8696746826172,
+   658.7794189453125
+  ],
+  "image": "2cfc89609e8b0c28.jpg",
+  "overlapping": {
+   "boot": 0.6332480907440186
+  }
+ },
+ {
+  "annotation": 3426,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6333028674125671,
+  "bbox": [
+   47.27105712890625,
+   81.72230529785156,
+   567.3311767578125,
+   657.5754241943359
+  ],
+  "image": "f0461d834f38999c.jpg",
+  "overlapping": {
+   "boot": 0.6333028674125671
+  }
+ },
+ {
+  "annotation": 3373,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.8547520041465759,
+  "bbox": [
+   236.75430297851562,
+   110.61367797851562,
+   505.5487976074219,
+   657.0148620605469
+  ],
+  "image": "7853197833085b3e.jpg",
+  "overlapping": {
+   "parrot": 0.8547516465187073
+  }
+ },
+ {
+  "annotation": 3421,
+  "verdict": "incorrect",
+  "class": "camera",
+  "score": 0.5322094559669495,
+  "bbox": [
+   175.4912109375,
+   199.5974578857422,
+   562.281494140625,
+   471.1872100830078
+  ],
+  "image": "e0358db1ce71ea9e.jpg",
+  "overlapping": {
+   "camera": 0.5322092175483704
+  }
+ },
+ {
+  "annotation": 3387,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.7072020769119263,
+  "bbox": [
+   243.45596313476562,
+   771.4067993164062,
+   109.96612548828125,
+   223.800048828125
+  ],
+  "image": "8bd8604e0da78098.jpg",
+  "overlapping": {
+   "boot": 0.7072019577026367
+  }
+ },
+ {
+  "annotation": 3423,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.5491597056388855,
+  "bbox": [
+   321.1985778808594,
+   1.783782958984375,
+   702.8014221191406,
+   710.7124328613281
+  ],
+  "image": "e69447fa72692165.jpg",
+  "overlapping": {
+   "sandwich": 0.6503831148147583,
+   "hamburger": 0.10994680970907211
+  }
+ },
+ {
+  "annotation": 3370,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.5861514210700989,
+  "bbox": [
+   3475.265380859375,
+   2304.882568359375,
+   440.077880859375,
+   140.8876953125
+  ],
+  "image": "71df582bfb39b541.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.5861517190933228
+  }
+ },
+ {
+  "annotation": 3358,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6854702234268188,
+  "bbox": [
+   67.61489868164062,
+   183.01121520996094,
+   349.847412109375,
+   346.1063995361328
+  ],
+  "image": "3e7cd1bd017f5919.jpg",
+  "overlapping": {
+   "hamburger": 0.685470461845398
+  }
+ },
+ {
+  "annotation": 3371,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.5317700505256653,
+  "bbox": [
+   188.70657348632812,
+   1914.7821044921875,
+   247.99972534179688,
+   80.7559814453125
+  ],
+  "image": "71df582bfb39b541.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.5317694544792175
+  }
+ },
+ {
+  "annotation": 3339,
+  "verdict": "incorrect",
+  "class": "boot",
+  "score": 0.5477212071418762,
+  "bbox": [
+   501.30255126953125,
+   366.0089111328125,
+   371.8302001953125,
+   292.61572265625
+  ],
+  "image": "1050b3c3f36090a3.jpg",
+  "overlapping": {
+   "boot": 0.5477212071418762
+  }
+ },
+ {
+  "annotation": 3388,
+  "verdict": "correct",
+  "class": "boot",
+  "score": 0.6874462962150574,
+  "bbox": [
+   418.4248962402344,
+   753.3717651367188,
+   67.99017333984375,
+   210.3892822265625
+  ],
+  "image": "8bd8604e0da78098.jpg",
+  "overlapping": {
+   "boot": 0.6874464750289917
+  }
+ },
+ {
+  "annotation": 3402,
+  "verdict": "correct",
+  "class": "guitar",
+  "score": 0.5616018176078796,
+  "bbox": [
+   9.11688232421875,
+   44.818939208984375,
+   1010.7071533203125,
+   635.1810607910156
+  ],
+  "image": "b2e3d40273f8da5b.jpg",
+  "overlapping": {
+   "guitar": 0.5616017580032349
+  }
+ },
+ {
+  "annotation": 3352,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.5610484480857849,
+  "bbox": [
+   184.04898071289062,
+   70.10116577148438,
+   747.7774353027344,
+   893.5102844238281
+  ],
+  "image": "30d01a1c4d9b7af4.jpg",
+  "overlapping": {
+   "hamburger": 0.5610484480857849,
+   "sandwich": 0.06004147604107857
+  }
+ },
+ {
+  "annotation": 3333,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.6240180134773254,
+  "bbox": [
+   852.5678100585938,
+   447.412841796875,
+   128.8438720703125,
+   92.9656982421875
+  ],
+  "image": "057569768fd6303e.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.6240180134773254
+  }
+ },
+ {
+  "annotation": 3377,
+  "verdict": "correct",
+  "class": "vehicle registration plate",
+  "score": 0.5414808988571167,
+  "bbox": [
+   401.7037048339844,
+   516.9921875,
+   157.72164916992188,
+   40.978759765625
+  ],
+  "image": "7fc0fb6035bc06a6.jpg",
+  "overlapping": {
+   "vehicle registration plate": 0.5414804816246033
+  }
+ },
+ {
+  "annotation": 3362,
+  "verdict": "correct",
+  "class": "camera",
+  "score": 0.8517472147941589,
+  "bbox": [
+   2029.5404052734375,
+   619.4308471679688,
+   1012.6112060546875,
+   763.3925170898438
+  ],
+  "image": "537fcd028b47bc5f.jpg",
+  "overlapping": {
+   "camera": 0.8517473936080933
+  }
+ },
+ {
+  "annotation": 3431,
+  "verdict": "correct",
+  "class": "hamburger",
+  "score": 0.6276734471321106,
+  "bbox": [
+   0.0,
+   0.0,
+   744.569091796875,
+   591.34765625
+  ],
+  "image": "f39df149a3d682a1.jpg",
+  "overlapping": {
+   "hamburger": 0.6276738047599792,
+   "sandwich": 0.071125328540802
+  }
+ },
+ {
+  "annotation": 3356,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.9108073711395264,
+  "bbox": [
+   331.9396667480469,
+   60.01495361328125,
+   540.5996398925781,
+   706.584716796875
+  ],
+  "image": "36e18a1e772d945c.jpg",
+  "overlapping": {
+   "parrot": 0.910807192325592
+  }
+ },
+ {
+  "annotation": 3408,
+  "verdict": "correct",
+  "class": "parrot",
+  "score": 0.8357296586036682,
+  "bbox": [
+   333.1399230957031,
+   16.150421142578125,
+   478.8981628417969,
+   726.7476501464844
+  ],
+  "image": "bd3013a0ef68dbc7.jpg",
+  "overlapping": {
+   "parrot": 0.8357298374176025
+  }
+ }
+]
