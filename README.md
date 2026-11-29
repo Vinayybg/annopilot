@@ -15,8 +15,24 @@ Built for the SRH University Heidelberg *AI Vision* course. Everything in this r
 - **Auto-label with error control.** You choose a target error rate (for example 5%). The app labels confident boxes automatically, sends medium-confidence boxes to a review queue and leaves the rest to you. The confident set is chosen with conformal prediction and the Benjamini-Hochberg procedure, using a calibration set with known labels (see below). Calibration is done separately for each model and label set, because the models score on different scales.
 - **Audit.** A random sample of auto-accepted boxes is checked by hand. The app reports the observed error with a 95% confidence interval and compares it with the target.
 - **Effort meter.** Every action is logged. The app estimates the per-box effort saved compared with drawing every box by hand and says which numbers are measured and which are still assumed. It leaves out waiting for the model and the time to judge suggestions, so it is an estimate; in the user study assisted labeling was slower per image than manual labeling (see Limitations).
+- **Click to box.** Click an object and Segment Anything (SAM, run locally) returns a tight box around it, for any label. Dragging still draws a box by hand.
+- **Dataset check.** One click looks for label problems before you export: labels with few boxes, a very lopsided label, tiny boxes, doubled boxes and images without boxes.
 - **Export.** COCO JSON, YOLO (one normalised txt per image plus classes.txt) or Pascal VOC (one XML per image), each with the images in a zip. COCO also carries a quality certificate (counts per class, auto-accepted share, audit result); compact and annotations-only variants are available.
 - **User study tooling.** `app.study` sets up a counterbalanced manual-versus-assisted study and analyses the logs.
+
+## Screenshots
+
+The editor, with the model and **Click to box** in the top bar, the labels on the left and the boxes on the right:
+
+![Editor](docs/images/editor.png)
+
+The project page of the Open Images project (120 images, 139 boxes, six labels the specialist does not know): labels, auto-label, and the audit with its 95% interval.
+
+![Project page](docs/images/project.png)
+
+Effort estimate and dataset check:
+
+![Effort and dataset check](docs/images/project-checks.png)
 
 ## Quick start
 
