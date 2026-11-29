@@ -34,8 +34,6 @@ Open <http://localhost:8080>. The API health check is at <http://localhost:8080/
 
 **Click to box (Segment Anything).** In the editor, turn on **Click to box** (or press **B**), pick a class and click an object: the model service runs SAM (`facebook/sam-vit-base`, about 375 MB, downloaded on first use) with your click as the prompt and the tight box of the best mask becomes the annotation. Dragging still draws a box by hand. It works for any label, because the click, not the class name, tells the model what to box. Set `SEGMENT_MODEL` to another Hugging Face SAM id, or to an empty value to switch it off.
 
-**Dataset check.** On the project page, **Check dataset** counts boxes per label and flags thin labels (under 10 boxes), a label with 10 times more boxes than another, tiny boxes (a side under 8 px), pairs of same-label boxes overlapping 85% or more, and images with no boxes. Each finding links to the image. It only counts boxes that would be exported and uses plain geometry, so every finding can be checked by eye.
-
 **Open-vocabulary model (OWLv2).** Downloaded from Hugging Face the first time it is used (about 600 MB) and kept in a cache volume. The first suggestion after a fresh start therefore takes a few minutes; later ones take about 7 seconds per image on a laptop CPU. Set `OPENVOCAB_MODEL` to another Hugging Face id to change the model, or to an empty value to switch it off.
 
 **Specialist (RF-DETR).** The fine-tuned weights (135 MB, RF-DETR Large) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:
@@ -48,11 +46,13 @@ Without a network connection and without cached weights everything except the su
 
 ## Using the app
 
-1. Create a project and open it. Type the labels you need (any words, for example `bottle`, `red car`, `crack`). The button **Add the specialist's litter classes** is optional.
+1. Create a project and open it. Type the labels you need (any words, for example `bottle`, `red car`, `crack`). The button **Add the specialist's labels** is optional.
 2. Upload images (drag and drop).
 3. Open an image. Drag to draw a box. Press **1 to 9** to set the class, **A / D** for the previous / next image.
 4. Choose a model (or leave **Auto**) and click **Suggest boxes** to get suggestions, or use **Run auto-label** on the project page for the whole project. In the editor, **Enter** accepts a suggestion, **Delete** rejects it, **N** jumps to the next image with unchecked suggestions.
-5. Open the audit panel to check a sample of auto-accepted boxes, then use **Export**.
+5. Turn on **Click to box** (or press **B**) to box an object with a single click (see Model weights for the model it uses).
+6. On the project page, **Check dataset** looks for problems before you export: labels with few boxes, a very lopsided label, tiny boxes (a side under 8 px), pairs of same-label boxes overlapping 85% or more, and images with no boxes. Each finding links to the image. It counts only boxes that would be exported and uses plain geometry, so every finding can be checked by eye.
+7. Open the audit panel to check a sample of auto-accepted boxes, then use **Export**. To train a model on the export, see [`docs/labels-to-model.md`](docs/labels-to-model.md).
 
 ## Reproduce the evaluation
 
@@ -143,7 +143,7 @@ nginx ---- FastAPI backend ---- PostgreSQL (projects, images, annotations, event
 | `scripts/` | Dataset preparation and import |
 | `docker/` | Dockerfiles and nginx configuration |
 | `reports/` | Generated evaluation reports |
-| `docs/` | Notes |
+| `docs/` | Guide from labels to a trained model, limits and future work |
 | `PLAN.md` | Project plan |
 
 ## Development
