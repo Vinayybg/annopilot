@@ -87,7 +87,7 @@ docker compose exec api python -m app.study setup --source 2 --participants 4
 docker compose exec api python -m app.study analyze
 ```
 
-Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_openvocab.md`, `conformal_project13_openvocab.md`, `study_results.md`).
+Reports are written to `reports/` (`conformal_project2.md`, `conformal_project2_openvocab.md`, `conformal_project13_openvocab.md`, `study_results.md`, `speed.md`, `audit_failures.md`). `audit_failures.md` is made by `scripts/audit_failures.py` (error rate per class and model score of the wrong boxes in the audit); `speed.md` by `scripts/benchmark_speed.py`.
 
 ### Results so far
 
