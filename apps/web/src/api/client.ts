@@ -11,6 +11,7 @@ import type {
   ModelInfo,
   Project,
   ReviewItem,
+  DatasetCheck,
   PointBox,
   SuggestResult,
   UploadResult,
@@ -79,6 +80,7 @@ export const api = {
     request<Annotation[]>(`/projects/${projectId}/audit/sample?k=${k}`, { method: "POST" }),
   auditVerdict: (annotationId: number, verdict: "correct" | "incorrect") =>
     request<Annotation>(`/annotations/${annotationId}/audit`, json("POST", { verdict })),
+  datasetCheck: (projectId: number) => request<DatasetCheck>(`/projects/${projectId}/dataset-check`),
   effort: (projectId: number) => request<EffortSummary>(`/projects/${projectId}/effort`),
   deleteProject: (id: number) => request<void>(`/projects/${id}`, { method: "DELETE" }),
 

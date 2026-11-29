@@ -34,6 +34,8 @@ Open <http://localhost:8080>. The API health check is at <http://localhost:8080/
 
 **Click to box (Segment Anything).** In the editor, turn on **Click to box** (or press **B**), pick a class and click an object: the model service runs SAM (`facebook/sam-vit-base`, about 375 MB, downloaded on first use) with your click as the prompt and the tight box of the best mask becomes the annotation. Dragging still draws a box by hand. It works for any label, because the click, not the class name, tells the model what to box. Set `SEGMENT_MODEL` to another Hugging Face SAM id, or to an empty value to switch it off.
 
+**Dataset check.** On the project page, **Check dataset** counts boxes per label and flags thin labels (under 10 boxes), a label with 10 times more boxes than another, tiny boxes (a side under 8 px), pairs of same-label boxes overlapping 85% or more, and images with no boxes. Each finding links to the image. It only counts boxes that would be exported and uses plain geometry, so every finding can be checked by eye.
+
 **Open-vocabulary model (OWLv2).** Downloaded from Hugging Face the first time it is used (about 600 MB) and kept in a cache volume. The first suggestion after a fresh start therefore takes a few minutes; later ones take about 7 seconds per image on a laptop CPU. Set `OPENVOCAB_MODEL` to another Hugging Face id to change the model, or to an empty value to switch it off.
 
 **Specialist (RF-DETR).** The fine-tuned weights (135 MB, RF-DETR Large) are not stored in Git. They are downloaded automatically on first start from the Hugging Face repository set in `docker-compose.yml` and checked against a SHA-256 hash. Alternatively:

@@ -146,3 +146,14 @@ export interface PointBox {
   bbox: Box;
   score: number;
 }
+
+export interface DatasetCheck {
+  images: number;
+  boxes: number;
+  per_class: { class_id: number; name: string; color: string; boxes: number }[];
+  imbalance_ratio: number | null;
+  tiny: { total: number; examples: { image_id: number; filename: string; annotation_id: number; width: number; height: number }[] };
+  duplicates: { total: number; examples: { image_id: number; filename: string; annotation_ids: number[]; iou: number }[] };
+  empty_images: { total: number; examples: { image_id: number; filename: string }[] };
+  findings: string[];
+}

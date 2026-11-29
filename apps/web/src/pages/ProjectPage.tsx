@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, CLASS_COLORS } from "../api/client";
 import AutoLabelPanel from "../components/AutoLabelPanel";
+import DatasetCheckPanel from "../components/DatasetCheckPanel";
 import EffortPanel from "../components/EffortPanel";
 import ReviewAuditPanel from "../components/ReviewAuditPanel";
 import CountUp from "../components/CountUp";
@@ -210,6 +211,8 @@ export default function ProjectPage() {
           <ReviewAuditPanel key={cert?.annotations ?? 0} projectId={projectId} classes={project.classes} />
 
           <EffortPanel key={cert?.annotations ?? 0} projectId={projectId} />
+
+          <DatasetCheckPanel key={cert?.annotations ?? 0} projectId={projectId} />
 
           <Frame>
             <h3>Export</h3>
